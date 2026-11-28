@@ -71,7 +71,7 @@ td input{width:100%}
     <label class="btn">Datei laden<input id="imp" type="file" accept=".json,application/json"></label>
   </div>
   <div id="plist" class="hide"></div>
-  <p class="hint">Ein Finger zieht einen Maßpfeil. Fasse später die Enden (Punkte) oder die Nummer an, um den Pfeil zu verschieben. Zwei Finger zoomen das Bild. Das Projekt wird in diesem Browser automatisch gespeichert.</p>
+  <p class="hint">Ein Finger zieht einen Maßpfeil. Fasse später die Enden (Punkte) oder den Buchstaben an, um den Pfeil zu verschieben. Zwei Finger zoomen das Bild. Das Projekt wird in diesem Browser automatisch gespeichert.</p>
 </div>
 
 <div id="panels"></div>
@@ -81,9 +81,9 @@ td input{width:100%}
     <button id="mic" type="button" class="pri">Maße einsprechen</button>
     <button id="mk" type="button">Ergebnis erstellen</button>
   </div>
-  <div class="heard" id="heard" aria-live="polite">Sprich z. B.: „Nummer 1, 45 Millimeter. Nummer 2, 34 Komma 45.“</div>
+  <div class="heard" id="heard" aria-live="polite">Sprich z. B.: „A 45 Millimeter. Berta ist 34 Komma 45.“</div>
   <p class="hint" style="margin-bottom:6px">Falls das Mikrofon nicht geht: Tippe in dieses Feld, dann auf das Mikrofon deiner Tastatur und sprich. Danach „Übernehmen“.</p>
-  <textarea id="dict" rows="2" placeholder="Nummer 1 45 Millimeter, Nummer 2 34 Komma 45"></textarea>
+  <textarea id="dict" rows="2" placeholder="A 45 Millimeter, Berta 34 Komma 45"></textarea>
   <div class="row"><button id="apply" type="button" class="pri">Übernehmen</button></div>
   <table id="tbl" style="margin-top:12px"><tbody></tbody></table>
 </div>
@@ -326,7 +326,7 @@ function arrow(c,a,n,p,txt){
   c.beginPath();c.arc(g.M.x,g.M.y,r,0,7);c.fillStyle='#e0115f';c.fill();
   c.lineWidth=2*u;c.strokeStyle='#fff';c.stroke();
   c.fillStyle='#fff';c.font='bold '+(15*u)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
-  c.fillText(String(n),g.M.x,g.M.y+0.5*u);
+  c.fillText(L(n-1),g.M.x,g.M.y+0.5*u);
   if(txt&&a.v){
     var t=a.v+' mm';c.font='bold '+(16*u)+'px sans-serif';c.textAlign='left';
     var tx=g.M.x+r+5*u,w=c.measureText(t).width;
@@ -355,7 +355,7 @@ function rows(){
   var tb=document.querySelector('#tbl tbody');tb.innerHTML='';
   A.forEach(function(a,i){
     var tr=document.createElement('tr');
-    tr.innerHTML='<td style="width:2.8rem"><span class="num">'+(i+1)+'</span></td><td><input inputmode="decimal" aria-label="Maß '+(i+1)+' in mm" placeholder="mm"><div class="vw"></div></td><td style="width:3rem">mm</td><td style="width:3rem"><button type="button" aria-label="Pfeil '+(i+1)+' löschen">×</button></td>';
+    tr.innerHTML='<td style="width:2.8rem"><span class="num">'+L(i)+'</span></td><td><input inputmode="decimal" aria-label="Maß '+L(i)+' in mm" placeholder="mm"><div class="vw"></div></td><td style="width:3rem">mm</td><td style="width:3rem"><button type="button" aria-label="Pfeil '+L(i)+' löschen">×</button></td>';
     tr.querySelector('.vw').textContent=a.p.name;
     var inp=tr.querySelector('input');inp.value=a.v||'';
     inp.addEventListener('input',function(){a.v=inp.value.replace(',','.');draw(a.p);sched()});
@@ -366,22 +366,34 @@ function rows(){
 
 /* ---------- Sprache ---------- */
 var W={eins:1,ein:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12};
+function L(i){return String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')}
+/* Buchstaben: Einzelbuchstabe, wie ihn die Erkennung oft schreibt, oder Buchstabierwort */
+var LW={};
+('a:a,ah,anton|b:b,be,bei,berta|c:c,ce,ze,se,zeh,cäsar,caesar,cesar|d:d,de,dee,die,dora|e:e,eh,emil|f:f,ef,eff,friedrich|g:g,ge,gustav|h:h,ha,hah,heinrich|i:i,ih,ida|j:j,jot,jott,julius|k:k,ka,kah,kaufmann|l:l,el,ludwig|m:m,em,martha|n:n,en,nordpol|o:o,oh,otto|p:p,pe,paula|q:q,ku,kuh,quelle|r:r,er,richard|s:s,es,siegfried,samuel|t:t,te,theodor|u:u,uh,ulrich|v:v,vau,fau,viktor|w:w,we,weh,wilhelm|x:x,ix,xanthippe|y:y,ypsilon,üpsilon|z:z,zett,zet,zeppelin').split('|').forEach(function(e){
+  var p=e.split(':');p[1].split(',').forEach(function(w){LW[w]=p[0].charCodeAt(0)-96});
+});
+var FILL={ist:1,gleich:1,mit:1,sind:1,millimeter:1,mm:1,und:1};
 function parse(t){
   t=t.toLowerCase().replace(/(\d+)\s*(?:komma|punkt)\s*(\d+)/g,'$1.$2').replace(/(\d),(\d)/g,'$1.$2');
-  var toks=t.match(/\d+(?:\.\d+)?|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf/g)||[],set=[];
-  for(var i=0;i+1<toks.length;i+=2){
-    var id=W[toks[i]]||parseInt(toks[i],10),v=toks[i+1];
-    if(W[v]&&!/^\d/.test(v))v=String(W[v]);
-    set.push([id,v]);
+  var toks=t.match(/\d+(?:\.\d+)?|[a-zäöüß]+/g)||[],set=[];
+  function isNum(x){return x!==undefined&&(/^\d/.test(x)||W[x]!==undefined)}
+  function val(x){return /^\d/.test(x)?x:String(W[x])}
+  for(var i=0;i<toks.length;i++){
+    var id=0,j=i+1;
+    if(toks[i]==='nummer'&&isNum(toks[j])){id=/^\d/.test(toks[j])?parseInt(toks[j],10):W[toks[j]];j++}
+    else if(LW[toks[i]])id=LW[toks[i]];
+    else continue;
+    while(toks[j]&&FILL[toks[j]])j++;
+    if(isNum(toks[j])){set.push([id,val(toks[j])]);i=j}
   }
   return set;
 }
 function applyText(t){
   var ok=[],bad=[];
   parse(t).forEach(function(g){
-    if(A[g[0]-1]){A[g[0]-1].v=g[1];ok.push(g[0]+' = '+g[1]+' mm');}else bad.push(g[0]);
+    if(A[g[0]-1]){A[g[0]-1].v=g[1];ok.push(L(g[0]-1)+' = '+g[1]+' mm');}else bad.push(g[0]);
   });
-  $('heard').textContent='Gehört: „'+t.trim()+'“'+(ok.length?' → '+ok.join(', '):' → nichts erkannt')+(bad.length?' (Nummer '+bad.join(', ')+' gibt es nicht)':'');
+  $('heard').textContent='Gehört: „'+t.trim()+'“'+(ok.length?' → '+ok.join(', '):' → nichts erkannt')+(bad.length?' (Buchstabe '+bad.map(function(n){return L(n-1)}).join(', ')+' gibt es nicht)':'');
   P.forEach(draw);rows();sched();
 }
 $('apply').addEventListener('click',function(){applyText($('dict').value);$('dict').value=''});
@@ -464,7 +476,7 @@ function offerSave(){
   var r=document.createElement('div');r.className='row sv';r.style.marginTop='8px';
   var b1=document.createElement('button');b1.className='pri';b1.textContent='Als PDF speichern';
   b1.onclick=function(){
-    var items=A.map(function(a,i){return{n:i+1,view:a.p.name,v:a.v}});
+    var items=A.map(function(a,i){return{n:L(i),view:a.p.name,v:a.v}});
     var blob=pdf(b64(lastC.toDataURL('image/jpeg',0.9)),lastC.width,lastC.height,$('pname').value||'Bauteil',items);
     DL.save({filename:safe()+'.pdf',data:blob}).then(function(){msg('PDF gespeichert.')}).catch(fail);
   };
