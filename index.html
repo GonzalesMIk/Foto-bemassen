@@ -39,7 +39,7 @@ textarea{width:100%}
 .pn.fs .nm,.pn.fs [data-a=del],.pn.fs [data-a=fs]{display:none}
 .pn:not(.fs) [data-a=fsx]{display:none}
 .pn.fs canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
-.pn.fs .tools{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);right:6px;margin:0;gap:4px;flex-wrap:nowrap;z-index:2;background:rgba(0,0,0,.4);padding:3px;border-radius:8px}
+.pn.fs .tools{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);right:6px;left:6px;justify-content:flex-end;margin:0;gap:4px;flex-wrap:wrap;z-index:2;background:rgba(0,0,0,.4);padding:3px;border-radius:8px}
 .pn.fs .tools button{padding:3px 8px;font-size:.78rem;line-height:1.3}
 html.fsl,html.fsl body{overflow:hidden;overscroll-behavior:none}
 .ct{font-size:1rem;margin:0 0 8px}
@@ -79,7 +79,7 @@ td input{width:100%}
 <body>
 <main>
 <h1>Maß-Foto</h1>
-<p class="ver"><span id="ver">Version 10 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
+<p class="ver"><span id="ver">Version 11 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
 
 <div class="card">
   <h2 class="ct">Projekt</h2>
@@ -369,8 +369,8 @@ done:'<path d="M5 12l5 5 9-10"/>',
 trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'};
 function svg(k){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SV[k]+'</svg>'}
 function mkb(a,inner,t){return '<button type="button" class="'+(inner.charAt(0)==='<'?'ic':'')+'" data-a="'+a+'" title="'+t+'" aria-label="'+t+'">'+inner+'</button>'}
-var TB=mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')+mkb('fit',svg('fit'),'Einpassen')+mkb('rot',svg('rot'),'Foto drehen')+mkb('tool',svg('dim'),'Werkzeug wechseln: Maß, Bemerkung, Winkel')+mkb('mode',svg('move'),'Verschieben')+mkb('fs',svg('fs'),'Vollbild')+mkb('undo',svg('undo'),'Zurück')+mkb('adel',svg('adel'),'Markierten Pfeil löschen')+mkb('fsx',svg('done'),'Fertig')+mkb('del',svg('trash'),'Ansicht entfernen');
-$('symhelp').innerHTML=[['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Werkzeug wechseln: jeder Tipp schaltet weiter zwischen Maßpfeil, Bemerkung und Winkel. Das Symbol zeigt die gerade aktive Art. Beim Ziehen von Maßpfeilen und Winkelschenkeln rastet die Linie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an.'],[svg('note'),'Bemerkung: von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten Schenkel ziehen. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
+var TB=mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')+mkb('fit',svg('fit'),'Einpassen')+mkb('rot',svg('rot'),'Foto drehen')+mkb('tm',svg('dim'),'Maßpfeil').replace('class="ic"','class="ic on"')+mkb('tn',svg('note'),'Bemerkung')+mkb('tw',svg('angle'),'Winkel')+mkb('mode',svg('move'),'Verschieben')+mkb('fs',svg('fs'),'Vollbild')+mkb('undo',svg('undo'),'Zurück')+mkb('adel',svg('adel'),'Markierten Pfeil löschen')+mkb('fsx',svg('done'),'Fertig')+mkb('del',svg('trash'),'Ansicht entfernen');
+$('symhelp').innerHTML=[['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
 /* Markierung und Verlauf (Zurück) */
 function setSel(a){var o=SEL;SEL=a;if(o&&(!a||o.p!==a.p))draw(o.p)}
 function hsnap(){var f=function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:a.off||0}};return{A:A.map(f),N:N.map(f),V:V.map(f)}}
@@ -405,7 +405,7 @@ function addPanel(img,data,name,vw,quiet){
     if(a==='out')zoomAt(p,{x:p.cw/2,y:p.ch/2},1/1.4);
     if(a==='fit')fit(p);
     if(a==='rot')rotP(p);
-    if(a==='tool'){p.tool={m:'n',n:'w',w:'m'}[p.tool||'m'];p.pw=null;p.snap='';var tt={m:'Maßpfeil',n:'Bemerkungspfeil',w:'Winkel'}[p.tool];bt.innerHTML=svg({m:'dim',n:'note',w:'angle'}[p.tool]);bt.title='Werkzeug: '+tt+' (tippen zum Wechseln)';bt.setAttribute('aria-label',bt.title);bt.classList.toggle('on',p.tool!=='m');if(p.mode==='pan'){p.mode='draw';var mb=p.el.querySelector('[data-a=mode]');mb.innerHTML=svg('move');mb.classList.remove('on')}}
+    if(a==='tm'||a==='tn'||a==='tw'){p.tool={tm:'m',tn:'n',tw:'w'}[a];p.pw=null;p.snap='';['tm','tn','tw'].forEach(function(k){var b=p.el.querySelector('[data-a='+k+']');if(b)b.classList.toggle('on',k===a)});if(p.mode==='pan'){p.mode='draw';var mb=p.el.querySelector('[data-a=mode]');mb.innerHTML=svg('move');mb.classList.remove('on')}}
     if(a==='fs'){setFs(p,true);return}
     if(a==='fsx'){setFs(p,false);return}
     if(a==='undo'){doUndo();return}
@@ -465,11 +465,12 @@ function geom(a,p){
   return{P1:{x:x1,y:y1},P2:{x:x2,y:y2},Q1:{x:x1+nx*o,y:y1+ny*o},Q2:{x:x2+nx*o,y:y2+ny*o},
     M:{x:(x1+x2)/2+nx*o,y:(y1+y2)/2+ny*o},n:{x:nx,y:ny},o:o,ang:Math.atan2(dy,dx)};
 }
+var SNAPDEG=2;
 function snapPt(ox,oy,ix,iy){
   var dx=ix-ox,dy=iy-oy;if(Math.hypot(dx,dy)<1e-6)return{x:ix,y:iy,s:''};
   var a=Math.abs(Math.atan2(dy,dx)*180/Math.PI);
-  if(a<5||a>175)return{x:ix,y:oy,s:'h'};
-  if(Math.abs(a-90)<5)return{x:ox,y:iy,s:'v'};
+  if(a<SNAPDEG||a>180-SNAPDEG)return{x:ix,y:oy,s:'h'};
+  if(Math.abs(a-90)<SNAPDEG)return{x:ox,y:iy,s:'v'};
   return{x:ix,y:iy,s:''};
 }
 function setSnap(p,s,x,y){
