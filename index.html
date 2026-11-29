@@ -42,6 +42,11 @@ textarea{width:100%}
 .pn.fs .tools{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);right:6px;margin:0;gap:4px;flex-wrap:nowrap;z-index:2;background:rgba(0,0,0,.4);padding:3px;border-radius:8px}
 .pn.fs .tools button{padding:3px 8px;font-size:.78rem;line-height:1.3}
 html.fsl,html.fsl body{overflow:hidden;overscroll-behavior:none}
+.ct{font-size:1rem;margin:0 0 8px}
+.tools button.ic{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px}
+.tools button:disabled{opacity:.35}
+.pn.fs .tools svg{width:16px;height:16px}
+.sy{display:inline-block;vertical-align:-4px;margin-right:6px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .tools button{padding:6px 10px}
 .hint{color:var(--mute);font-size:.92rem;margin:8px 0 0;line-height:1.4}
@@ -63,14 +68,10 @@ td input{width:100%}
 <h1>Maß-Foto</h1>
 
 <div class="card">
+  <h2 class="ct">Projekt</h2>
   <div class="row">
     <input id="pname" class="t" placeholder="Projektname, z. B. Bauteil 4711" aria-label="Projektname">
     <span class="vw" id="saved" aria-live="polite"></span>
-  </div>
-  <div class="row">
-    <label class="btn pri">Foto hinzufügen<input id="file" type="file" accept="image/*" multiple></label>
-    <button id="lay" type="button">Nebeneinander</button>
-    <button id="undo" type="button">Letzten Pfeil löschen</button>
   </div>
   <div class="row">
     <button id="plb" type="button">Projekte öffnen</button>
@@ -79,17 +80,26 @@ td input{width:100%}
     <label class="btn">Datei laden<input id="imp" type="file" accept=".json,application/json"></label>
   </div>
   <div id="plist" class="hide"></div>
-  <p class="hint">Ein Finger zieht einen Maßpfeil. Fasse später die Enden (Punkte) oder den Buchstaben an, um den Pfeil zu verschieben. Zwei Finger zoomen das Bild. Das Projekt wird in diesem Browser automatisch gespeichert.</p>
+  <p class="hint">Das Projekt wird in diesem Browser automatisch gespeichert.</p>
 </div>
 
-<div id="panels"></div>
+<div class="card">
+  <h2 class="ct">Fotos</h2>
+  <div class="row">
+    <label class="btn pri">Foto hinzufügen<input id="file" type="file" accept="image/*" multiple></label>
+    <button id="lay" type="button">Nebeneinander</button>
+  </div>
+  <p class="hint">Ein Finger zieht einen Maßpfeil. Tippe einen Pfeil an, um ihn zu markieren (gelber Rand). Fasse die Enden oder den Buchstaben an, um ihn zu verschieben. Zwei Finger zoomen das Bild. Die Symbole werden unten bei den Maßen erklärt.</p>
+  <div id="panels"></div>
+</div>
 
 <div class="card hide" id="work">
   <div class="row">
     <button id="mic" type="button" class="pri">Maße einsprechen</button>
     <button id="mk" type="button">Ergebnis erstellen</button>
   </div>
-  <details class="help"><summary>So sprichst du die Maße ein</summary>
+  <details class="help"><summary>Hilfe: Sprechen und Symbole</summary>
+    <p style="margin:8px 0 0;font-weight:600">So sprichst du die Maße ein</p>
     <ul>
       <li>Erst den Buchstaben des Pfeils, dann das Maß: „Anton 20 Komma 37“ ergibt A = 20,37 mm.</li>
       <li>Mehrere Maße hintereinander: „Anton 45, Berta 34 Komma 5, Cäsar 120“.</li>
@@ -99,6 +109,8 @@ td input{width:100%}
       <li>Am sichersten sind die Buchstabierwörter:<br><span class="ab">Anton, Berta, Cäsar, Dora, Emil, Friedrich, Gustav, Heinrich, Ida, Julius, Kaufmann, Ludwig, Martha, Nordpol, Otto, Paula, Quelle, Richard, Siegfried, Theodor, Ulrich, Viktor, Wilhelm, Xanthippe, Ypsilon, Zeppelin</span></li>
       <li>Kontrolliere die Zeile „Gehört: …“. Falsche Werte kannst du in der Tabelle von Hand ändern.</li>
     </ul>
+    <p style="margin:12px 0 0;font-weight:600">Die Symbole am Foto</p>
+    <ul id="symhelp" style="list-style:none;padding-left:0"></ul>
   </details>
   <div class="heard" id="heard" aria-live="polite">Sprich z. B.: „A 45 Millimeter. Berta ist 34 Komma 45.“</div>
   <p class="hint" style="margin-bottom:6px">Falls das Mikrofon nicht geht: Tippe in dieses Feld, dann auf das Mikrofon deiner Tastatur und sprich. Danach „Übernehmen“.</p>
@@ -113,7 +125,7 @@ td input{width:100%}
 <script>
 (function(){
 var CW=1200,CH=900,u=CW/700;
-var P=[],A=[],side=innerWidth>=600,PID=null,DL=null,DK=null,on=false,lastC=null,st=null;
+var HIST=[],SEL=null,P=[],A=[],side=innerWidth>=600,PID=null,DL=null,DK=null,on=false,lastC=null,st=null;
 function $(id){return document.getElementById(id)}
 
 /* ---------- Speicher (IndexedDB) ---------- */
@@ -150,7 +162,7 @@ function save(){
 $('pname').addEventListener('input',sched);
 
 function loadSnap(o){
-  P=[];A=[];$('panels').innerHTML='';PID=o.id||null;$('pname').value=o.name||'';side=o.side!==false;
+  HIST=[];SEL=null;P=[];A=[];$('panels').innerHTML='';PID=o.id||null;$('pname').value=o.name||'';side=o.side!==false;
   Promise.all((o.views||[]).map(function(v){return new Promise(function(res){
     var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=v.data;
   })})).then(function(ims){
@@ -180,7 +192,7 @@ $('plb').addEventListener('click',function(){
   }).catch(function(){l.textContent='Der Browser-Speicher ist hier nicht verfügbar. Nutze „Als Datei sichern“ und „Datei laden“.'});
 });
 $('new').addEventListener('click',function(){
-  save();P=[];A=[];PID=null;$('panels').innerHTML='';$('pname').value='';$('saved').textContent='';
+  save();HIST=[];SEL=null;P=[];A=[];PID=null;$('panels').innerHTML='';$('pname').value='';$('saved').textContent='';
   $('out').classList.add('hide');layout();rows();
 });
 $('exp').addEventListener('click',function(){
@@ -212,25 +224,50 @@ $('file').addEventListener('change',function(e){
   e.target.value='';
 });
 
+var SV={
+fit:'<rect x="4" y="6" width="16" height="12" rx="1"/><path d="M8 12h8M8 12l2-2M8 12l2 2M16 12l-2-2M16 12l-2 2"/>',
+move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+pen:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+fs:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',
+adel:'<path d="M3 17L15 5M15 5h-5M15 5v5"/><path d="M15 15l6 6M21 15l-6 6"/>',
+done:'<path d="M5 12l5 5 9-10"/>',
+trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'};
+function svg(k){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SV[k]+'</svg>'}
+function mkb(a,inner,t){return '<button type="button" class="'+(inner.charAt(0)==='<'?'ic':'')+'" data-a="'+a+'" title="'+t+'" aria-label="'+t+'">'+inner+'</button>'}
+var TB=mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')+mkb('fit',svg('fit'),'Einpassen')+mkb('mode',svg('move'),'Verschieben')+mkb('fs',svg('fs'),'Vollbild')+mkb('undo',svg('undo'),'Zurück')+mkb('adel',svg('adel'),'Markierten Pfeil löschen')+mkb('fsx',svg('done'),'Fertig')+mkb('del',svg('trash'),'Ansicht entfernen');
+$('symhelp').innerHTML=[['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
+/* Markierung und Verlauf (Zurück) */
+function setSel(a){var o=SEL;SEL=a;if(o&&(!a||o.p!==a.p))draw(o.p)}
+function snap(){return A.map(function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off}})}
+function sig(h){return JSON.stringify(h.map(function(e){return[e.x1,e.y1,e.x2,e.y2,e.off]}))}
+function pushH(h){HIST.push(h||snap());if(HIST.length>60)HIST.shift()}
+function doUndo(){
+  var h=HIST.pop();if(!h)return;
+  h.forEach(function(e){e.a.x1=e.x1;e.a.y1=e.y1;e.a.x2=e.x2;e.a.y2=e.y2;e.a.off=e.off});
+  A=h.map(function(e){return e.a});if(SEL&&A.indexOf(SEL)<0)SEL=null;
+  rows();P.forEach(draw);sched();
+}
 function addPanel(img,data,name,vw,quiet){
   var p={img:img,data:data,cw:CW,ch:CH,w:img.width,h:img.height,mode:'draw',ptr:{},drag:null,mv:null,pan:null,pinch:null};
   var names=['Seitenansicht','Draufsicht','Nebenansicht'];
   p.name=name||names[P.length]||('Ansicht '+(P.length+1));
   var d=document.createElement('div');d.className='pn';
-  d.innerHTML='<input class="nm" aria-label="Name der Ansicht"><canvas width="'+CW+'" height="'+CH+'"></canvas><div class="tools"><button type="button" data-a="in" aria-label="Vergrößern">+</button><button type="button" data-a="out" aria-label="Verkleinern">−</button><button type="button" data-a="fit">Einpassen</button><button type="button" data-a="mode">Verschieben</button><button type="button" data-a="fs">Vollbild</button><button type="button" data-a="undo">Zurück</button><button type="button" data-a="fsx">Fertig</button><button type="button" data-a="del">Entfernen</button></div>';
+  d.innerHTML='<input class="nm" aria-label="Name der Ansicht"><canvas width="'+CW+'" height="'+CH+'"></canvas><div class="tools">'+TB+'</div>';
   p.el=d;p.cv=d.querySelector('canvas');p.ctx=p.cv.getContext('2d');
   var nm=d.querySelector('.nm');nm.value=p.name;
   nm.addEventListener('input',function(){p.name=nm.value;rows();draw(p);sched()});
   d.querySelector('.tools').addEventListener('click',function(ev){
-    var a=ev.target.getAttribute('data-a');if(!a)return;
+    var bt=ev.target.closest('button'),a=bt&&bt.getAttribute('data-a');if(!a)return;
     if(a==='in')zoomAt(p,{x:p.cw/2,y:p.ch/2},1.4);
     if(a==='out')zoomAt(p,{x:p.cw/2,y:p.ch/2},1/1.4);
     if(a==='fit')fit(p);
     if(a==='fs'){setFs(p,true);return}
     if(a==='fsx'){setFs(p,false);return}
-    if(a==='undo'){$('undo').click();return}
-    if(a==='mode'){p.mode=p.mode==='draw'?'pan':'draw';ev.target.textContent=p.mode==='pan'?'Zeichnen':'Verschieben';ev.target.classList.toggle('on',p.mode==='pan');}
-    if(a==='del'){A=A.filter(function(x){return x.p!==p});P.splice(P.indexOf(p),1);d.remove();layout();rows();sched();}
+    if(a==='undo'){doUndo();return}
+    if(a==='mode'){p.mode=p.mode==='draw'?'pan':'draw';bt.innerHTML=svg(p.mode==='pan'?'pen':'move');bt.title=bt.ariaLabel=p.mode==='pan'?'Zeichnen':'Verschieben';bt.classList.toggle('on',p.mode==='pan');}
+    if(a==='adel'){if(SEL&&SEL.p===p){pushH();A.splice(A.indexOf(SEL),1);SEL=null;rows();sched();}}
+    if(a==='del'){if(!confirm('Diese Ansicht samt allen Pfeilen entfernen? Das lässt sich nicht rückgängig machen.'))return;HIST=[];if(SEL&&SEL.p===p)SEL=null;A=A.filter(function(x){return x.p!==p});P.splice(P.indexOf(p),1);d.remove();layout();rows();sched();}
     draw(p);
   });
   bind(p);fit(p);
@@ -308,8 +345,8 @@ function bind(p){
     if(n>=2){p.drag=null;p.mv=null;p.pan=null;var t=two(p);p.pinch={d0:t.d,c0:t.c,s0:p.s,tx0:p.tx,ty0:p.ty};}
     else if(p.mode==='draw'){
       var h=hit(p,c);
-      if(h){p.mv=h;}
-      else{var ix=(c.x-p.tx)/p.s,iy=(c.y-p.ty)/p.s;p.drag={p:p,x1:ix,y1:iy,x2:ix,y2:iy,off:0,v:''};}
+      if(h){p.mv=h;p.pre=snap();setSel(h.a);}
+      else{p.pre=snap();var ix=(c.x-p.tx)/p.s,iy=(c.y-p.ty)/p.s;p.drag={p:p,x1:ix,y1:iy,x2:ix,y2:iy,off:0,v:''};}
     }else p.pan={cx:c.x,cy:c.y,tx:p.tx,ty:p.ty};
     draw(p);
   });
@@ -331,15 +368,15 @@ function bind(p){
     delete p.ptr[ev.pointerId];
     if(p.drag){
       var l=Math.hypot(p.drag.x2-p.drag.x1,p.drag.y2-p.drag.y1)*p.s;
-      if(l>30&&ev.type==='pointerup'){p.drag.off=70/p.s;A.push(p.drag);}
+      if(l>30&&ev.type==='pointerup'){p.drag.off=70/p.s;pushH(p.pre);A.push(p.drag);setSel(p.drag);}else if(ev.type==='pointerup')setSel(null);
       p.drag=null;rows();
     }
+    if(p.mv&&p.pre&&sig(snap())!==sig(p.pre))pushH(p.pre);
     p.mv=null;p.pan=null;p.pinch=null;draw(p);sched();
   }
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',function(ev){ev.preventDefault();zoomAt(p,cpos(p,ev.clientX,ev.clientY),ev.deltaY<0?1.15:1/1.15)},{passive:false});
 }
-$('undo').addEventListener('click',function(){var a=A.pop();rows();if(a)draw(a.p);sched()});
 
 /* ---------- Zeichnen ---------- */
 function head(c,x,y,a,s){
@@ -368,6 +405,7 @@ function arrow(c,a,n,p,txt){
   var r=13*u;
   c.beginPath();c.arc(g.M.x,g.M.y,r,0,7);c.fillStyle='#e0115f';c.fill();
   c.lineWidth=2*u;c.strokeStyle='#fff';c.stroke();
+  if(a===SEL&&!EXP){c.lineWidth=4*u;c.strokeStyle='#ffd400';c.beginPath();c.arc(g.M.x,g.M.y,r+5*u,0,7);c.stroke();[g.P1,g.P2].forEach(function(pt){c.beginPath();c.arc(pt.x,pt.y,8.5*u,0,7);c.stroke()});}
   c.fillStyle='#fff';c.font='bold '+(15*u)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
   c.fillText(L(n-1),g.M.x,g.M.y+0.5*u);
   if(txt&&a.v){
@@ -377,8 +415,9 @@ function arrow(c,a,n,p,txt){
     c.fillStyle='#14181f';c.fillText(t,tx,g.M.y+1*u);
   }
 }
+var EXP=false;
 function render(p,c,ox,oy,label){
-  var W=label?CW:p.cw,H=label?CH:p.ch;
+  var W=label?CW:p.cw,H=label?CH:p.ch;EXP=!!label;
   c.save();c.translate(ox,oy);c.beginPath();c.rect(0,0,W,H);c.clip();
   c.fillStyle='#d5d9e0';c.fillRect(0,0,W,H);
   c.drawImage(p.img,p.tx,p.ty,p.w*p.s,p.h*p.s);
@@ -392,7 +431,7 @@ function render(p,c,ox,oy,label){
   }
   c.restore();
 }
-function draw(p){render(p,p.ctx,0,0,false)}
+function draw(p){render(p,p.ctx,0,0,false);var b=p.el&&p.el.querySelector('[data-a=adel]');if(b)b.disabled=!(SEL&&SEL.p===p)}
 
 /* ---------- Tabelle ---------- */
 function rows(){
@@ -403,7 +442,7 @@ function rows(){
     tr.querySelector('.vw').textContent=a.p.name;
     var inp=tr.querySelector('input');inp.value=a.v||'';
     inp.addEventListener('input',function(){a.v=inp.value.replace(',','.');draw(a.p);sched()});
-    tr.querySelector('button').addEventListener('click',function(){A.splice(i,1);P.forEach(draw);rows();sched()});
+    tr.querySelector('button').addEventListener('click',function(){pushH();if(SEL===A[i])SEL=null;A.splice(i,1);P.forEach(draw);rows();sched()});
     tb.appendChild(tr);
   });
 }
