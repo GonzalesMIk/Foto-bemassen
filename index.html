@@ -43,6 +43,8 @@ textarea{width:100%}
 .pn.fs .tools button{padding:3px 8px;font-size:.78rem;line-height:1.3}
 html.fsl,html.fsl body{overflow:hidden;overscroll-behavior:none}
 .ct{font-size:1rem;margin:0 0 8px}
+.ver{margin:-4px 0 10px;font-size:.8rem;color:var(--mute)}
+.ver button{padding:2px 8px;font-size:.78rem;margin-left:6px}
 #nd{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:12vh 12px 0}
 #nd.hide{display:none}
 #nd .nb{background:var(--card);color:var(--ink);border-radius:10px;padding:12px;width:100%;max-width:420px;display:grid;gap:8px}
@@ -51,14 +53,14 @@ html.fsl,html.fsl body{overflow:hidden;overscroll-behavior:none}
 #crop.hide{display:none}
 #crop .cw{flex:1;min-height:0;position:relative}
 #crop canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.cbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);color:var(--ink)}
+.cbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:var(--card);color:var(--ink)}
 .cbar span{flex:1;min-width:10rem;font-size:.82rem;color:var(--mute)}
 .cbar button{padding:6px 10px;font-size:.85rem}
 .tools button.ic{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px}
 .tools button:disabled{opacity:.35}
 .pn.fs .tools svg{width:16px;height:16px}
 .sy{display:inline-block;vertical-align:-4px;margin-right:6px}
-.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .tools button{padding:6px 10px}
 .hint{color:var(--mute);font-size:.92rem;margin:8px 0 0;line-height:1.4}
 table{width:100%;border-collapse:collapse;max-width:640px}
@@ -77,6 +79,7 @@ td input{width:100%}
 <body>
 <main>
 <h1>Maß-Foto</h1>
+<p class="ver"><span id="ver">Version 9 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
 
 <div class="card">
   <h2 class="ct">Projekt</h2>
@@ -142,8 +145,8 @@ td input{width:100%}
   </div>
 </div>
 <div id="crop" class="hide" role="dialog" aria-label="Foto zuschneiden">
-  <div class="cw"><canvas id="cc"></canvas></div>
   <div class="cbar"><span>Rahmen an Ecken und Kanten ziehen. Zwei Finger zoomen.</span><button id="cx" type="button">Abbrechen</button><button id="ca" type="button">Ganzes Foto</button><button id="cok" type="button" class="pri">Übernehmen</button></div>
+  <div class="cw"><canvas id="cc"></canvas></div>
 </div>
 
 <script>
@@ -185,6 +188,12 @@ function save(){
   }).catch(function(){$('saved').textContent='Nicht im Browser gespeichert: bitte „Als Datei sichern“ nutzen.'});
 }
 $('pname').addEventListener('input',sched);
+$('rl').addEventListener('click',function(){
+  var jobs=[];
+  try{if(window.caches)jobs.push(caches.keys().then(function(k){return Promise.all(k.map(function(n){return caches.delete(n)}))}))}catch(e){}
+  try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(e){}
+  Promise.all(jobs).catch(function(){}).then(function(){location.replace(location.pathname+'?r='+Date.now())});
+});
 
 function loadSnap(o){
   HIST=[];SEL=null;P=[];A=[];N=[];$('panels').innerHTML='';PID=o.id||null;$('pname').value=o.name||'';side=o.side!==false;
@@ -375,7 +384,7 @@ function addPanel(img,data,name,vw,quiet){
   var names=['Seitenansicht','Draufsicht','Nebenansicht'];
   p.name=name||names[P.length]||('Ansicht '+(P.length+1));
   var d=document.createElement('div');d.className='pn';
-  d.innerHTML='<input class="nm" aria-label="Name der Ansicht"><canvas width="'+CW+'" height="'+CH+'"></canvas><div class="tools">'+TB+'</div>';
+  d.innerHTML='<input class="nm" aria-label="Name der Ansicht"><div class="tools">'+TB+'</div><canvas width="'+CW+'" height="'+CH+'"></canvas>';
   p.el=d;p.cv=d.querySelector('canvas');p.ctx=p.cv.getContext('2d');
   var nm=d.querySelector('.nm');nm.value=p.name;
   nm.addEventListener('input',function(){p.name=nm.value;rows();draw(p);sched()});
