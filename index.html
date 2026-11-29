@@ -96,7 +96,7 @@ td input{width:100%}
 <body>
 <main>
 <h1>Maß-Foto</h1>
-<p class="ver"><span id="ver">Version 12 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
+<p class="ver"><span id="ver">Version 14 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
 
 <div class="card">
   <h2 class="ct">Projekt</h2>
@@ -120,8 +120,9 @@ td input{width:100%}
     <label class="btn pri">Foto hinzufügen<input id="file" type="file" accept="image/*" multiple></label>
     <label class="btn">Foto aufnehmen<input id="cam" type="file" accept="image/*" capture="environment"></label>
     <button id="lay" type="button">Nebeneinander</button>
+    <span class="g" role="group" aria-label="Schriftgröße"><span class="gl">Schrift</span><button id="lsm" type="button" aria-label="Schrift kleiner">A−</button><button id="lsv" type="button" title="Auf 100 % zurücksetzen">100 %</button><button id="lsp" type="button" aria-label="Schrift größer">A+</button></span>
   </div>
-  <p class="hint">Ein Finger zieht einen Maßpfeil. Tippe einen Pfeil an, um ihn zu markieren (gelber Rand). Fasse die Enden oder den Buchstaben an, um ihn zu verschieben. Zwei Finger zoomen das Bild. Beim Hinzufügen kannst du das Foto zuschneiden. Mit der Freihandlinie zeichnest du frei und wählst Farbe und Dicke. Die Symbole werden unten bei den Maßen erklärt.</p>
+  <p class="hint">Ein Finger zieht einen Maßpfeil. Tippe einen Pfeil an, um ihn zu markieren (gelber Rand). Fasse die Enden oder den Buchstaben an, um ihn zu verschieben. Zwei Finger zoomen das Bild. Beim Hinzufügen kannst du das Foto zuschneiden. Mit A− und A+ änderst du die Größe aller Buchstaben und Texte, wenn sich viele Maße verdecken. Mit der Freihandlinie zeichnest du frei und wählst Farbe und Dicke. Die Symbole werden unten bei den Maßen erklärt.</p>
   <div id="panels"></div>
 </div>
 
@@ -173,7 +174,7 @@ td input{width:100%}
 <script>
 (function(){
 var CW=1200,CH=900,u=CW/700;
-var HIST=[],SEL=null,P=[],A=[],N=[],V=[],F=[],FC='#e5192b',FW=3,side=innerWidth>=600,PID=null,DL=null,DK=null,on=false,lastC=null,st=null;
+var HIST=[],SEL=null,P=[],A=[],N=[],V=[],F=[],FC='#e5192b',FW=3,LS=1,side=innerWidth>=600,PID=null,DL=null,DK=null,on=false,lastC=null,st=null;
 function $(id){return document.getElementById(id)}
 
 /* ---------- Speicher (IndexedDB) ---------- */
@@ -194,9 +195,9 @@ function tx(mode,fn){
   })});
 }
 function snap(){
-  return{v:1,id:PID,name:$('pname').value,updated:Date.now(),side:side,
+  return{v:1,id:PID,name:$('pname').value,updated:Date.now(),side:side,ls:LS,
     views:P.map(function(p){var v=(FS===p&&p.sv)?p.sv:p;return{name:p.name,data:p.data,s:v.s,tx:v.tx,ty:v.ty}}),
-    arrows:A.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off,v:a.v}}),
+    arrows:A.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off,lp:a.lp,v:a.v}}),
     notes:N.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,v:a.v}}),
     angles:V.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,v:a.v}}),
     lines:F.map(function(a){return{p:P.indexOf(a.p),pts:a.pts,col:a.col,w:a.w}})};
@@ -219,12 +220,12 @@ $('rl').addEventListener('click',function(){
 });
 
 function loadSnap(o){
-  HIST=[];SEL=null;P=[];A=[];N=[];V=[];F=[];$('panels').innerHTML='';PID=o.id||null;$('pname').value=o.name||'';side=o.side!==false;
+  HIST=[];SEL=null;P=[];A=[];N=[];V=[];F=[];$('panels').innerHTML='';PID=o.id||null;$('pname').value=o.name||'';side=o.side!==false;LS=o.ls||1;syncLS();
   Promise.all((o.views||[]).map(function(v){return new Promise(function(res){
     var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=v.data;
   })})).then(function(ims){
     ims.forEach(function(im,i){if(im)addPanel(im,o.views[i].data,o.views[i].name,o.views[i],true)});
-    (o.arrows||[]).forEach(function(a){var p=P[a.p];if(p)A.push({p:p,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off||0,v:a.v||''})});
+    (o.arrows||[]).forEach(function(a){var p=P[a.p];if(p)A.push({p:p,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off||0,lp:a.lp,v:a.v||''})});
     (o.notes||[]).forEach(function(a){var p=P[a.p];if(p)N.push({p:p,k:'n',x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:0,v:a.v||''})});
     (o.angles||[]).forEach(function(a){var p=P[a.p];if(p)V.push({p:p,k:'w',x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:0,v:a.v||''})});
     (o.lines||[]).forEach(function(a){var p=P[a.p];if(p)F.push({p:p,k:'f',pts:a.pts,col:a.col||'#e5192b',w:a.w||3})});
@@ -396,21 +397,21 @@ var TB=grp('Ansicht',mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')
 +mkb('fsx',svg('done'),'Fertig')
 +grp('Foto',mkb('del',svg('trash'),'Ansicht entfernen'),'gdel');
 var FSTYLE='<div class="fstyle hide"><span class="vw">Linie</span>'+[['#e5192b','Rot'],['#ffd400','Gelb'],['#22a24a','Grün'],['#1f6feb','Blau'],['#111111','Schwarz'],['#ffffff','Weiß']].map(function(k){return '<button type="button" class="sw" data-c="'+k[0]+'" style="background:'+k[0]+'" title="'+k[1]+'" aria-label="'+k[1]+'"></button>'}).join('')+'<span class="sep"></span>'+[[1.5,'Dünn',2],[3,'Mittel',3],[5,'Dick',5],[8,'Sehr dick',8]].map(function(k){return '<button type="button" class="wd" data-w="'+k[0]+'" title="'+k[1]+'" aria-label="'+k[1]+'"><i style="height:'+k[2]+'px"></i></button>'}).join('')+'</div>';
-$('symhelp').innerHTML=[[svg('free'),'Freihandlinie: Symbol antippen, dann mit einem Finger frei auf dem Foto zeichnen. Unten erscheinen Farben und Dicken für die nächsten Linien. Eine fertige Linie antippen markiert sie (gelber Rand). Dann ändern Farbe und Dicke diese Linie. Löschen geht mit dem roten Symbol.'],['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
+$('symhelp').innerHTML=[[svg('free'),'Freihandlinie: Symbol antippen, dann mit einem Finger frei auf dem Foto zeichnen. Unten erscheinen Farben und Dicken für die nächsten Linien. Eine fertige Linie antippen markiert sie (gelber Rand). Dann ändern Farbe und Dicke diese Linie. Löschen geht mit dem roten Symbol.'],['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug. Den Buchstaben kannst du anfassen und entlang der Linie schieben, auch über die Enden hinaus. Ziehst du ihn zur Seite, wandert die ganze Maßlinie mit.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
 /* Markierung und Verlauf (Zurück) */
 function setSel(a){var o=SEL;SEL=a;if(o&&(!a||o.p!==a.p))draw(o.p)}
-function hsnap(){var f=function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:a.off||0}};return{A:A.map(f),N:N.map(f),V:V.map(f),F:F.map(function(a){return{a:a,col:a.col,w:a.w}})}}
+function hsnap(){var f=function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:a.off||0,lp:a.lp}};return{A:A.map(f),N:N.map(f),V:V.map(f),F:F.map(function(a){return{a:a,col:a.col,w:a.w}})}}
 var ND=null;
 function askNote(n){ND=n;$('ni').value=n.v||'';$('nd').classList.remove('hide');setTimeout(function(){$('ni').focus()},50)}
 function endNote(ok){if(!ND)return;if(ok){ND.v=$('ni').value.trim();rows();P.forEach(draw);sched()}ND=null;$('nd').classList.add('hide')}
 $('nk').addEventListener('click',function(){endNote(true)});
 $('nl').addEventListener('click',function(){endNote(false)});
 $('ni').addEventListener('keydown',function(e){if(e.key==='Enter')endNote(true);if(e.key==='Escape')endNote(false)});
-function sig(h){var f=function(e){return[e.x1,e.y1,e.x2,e.y2,e.x3,e.y3,e.off]};return JSON.stringify([h.A.map(f),h.N.map(f),h.V.map(f),h.F.map(function(e){return[e.col,e.w]})])}
+function sig(h){var f=function(e){return[e.x1,e.y1,e.x2,e.y2,e.x3,e.y3,e.off,e.lp]};return JSON.stringify([h.A.map(f),h.N.map(f),h.V.map(f),h.F.map(function(e){return[e.col,e.w]})])}
 function pushH(h){HIST.push(h||hsnap());if(HIST.length>60)HIST.shift()}
 function doUndo(){
   var h=HIST.pop();if(!h)return;
-  function rs(e){e.a.x1=e.x1;e.a.y1=e.y1;e.a.x2=e.x2;e.a.y2=e.y2;if(e.x3!==undefined){e.a.x3=e.x3;e.a.y3=e.y3}e.a.off=e.off}
+  function rs(e){e.a.x1=e.x1;e.a.y1=e.y1;e.a.x2=e.x2;e.a.y2=e.y2;if(e.x3!==undefined){e.a.x3=e.x3;e.a.y3=e.y3}e.a.off=e.off;e.a.lp=e.lp}
   h.A.forEach(rs);h.N.forEach(rs);h.V.forEach(rs);
   if(h.F){h.F.forEach(function(e){e.a.col=e.col;e.a.w=e.w});F=h.F.map(function(e){return e.a})}
   A=h.A.map(function(e){return e.a});N=h.N.map(function(e){return e.a});V=h.V.map(function(e){return e.a});
@@ -492,13 +493,18 @@ function layout(){
   $('work').classList.toggle('hide',!P.length);
 }
 $('lay').addEventListener('click',function(){side=!side;layout();sched()});
+function syncLS(){var b=$('lsv');if(b)b.textContent=Math.round(LS*100)+' %'}
+function setLS(v){LS=Math.max(0.5,Math.min(2.5,Math.round(v*100)/100));syncLS();P.forEach(draw);sched()}
+$('lsm').addEventListener('click',function(){setLS(LS/1.15)});
+$('lsp').addEventListener('click',function(){setLS(LS*1.15)});
+$('lsv').addEventListener('click',function(){setLS(1)});
 
 /* ---------- Geometrie ---------- */
 function cpos(p,x,y){var r=p.cv.getBoundingClientRect();return{x:(x-r.left)*p.cv.width/r.width,y:(y-r.top)*p.cv.height/r.height}}
 function geom(a,p){
-  var x1=a.x1*p.s+p.tx,y1=a.y1*p.s+p.ty,x2=a.x2*p.s+p.tx,y2=a.y2*p.s+p.ty,dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,o=(a.off||0)*p.s;
-  return{P1:{x:x1,y:y1},P2:{x:x2,y:y2},Q1:{x:x1+nx*o,y:y1+ny*o},Q2:{x:x2+nx*o,y:y2+ny*o},
-    M:{x:(x1+x2)/2+nx*o,y:(y1+y2)/2+ny*o},n:{x:nx,y:ny},o:o,ang:Math.atan2(dy,dx)};
+  var x1=a.x1*p.s+p.tx,y1=a.y1*p.s+p.ty,x2=a.x2*p.s+p.tx,y2=a.y2*p.s+p.ty,dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,o=(a.off||0)*p.s,t=a.lp===undefined?0.5:a.lp,q1x=x1+nx*o,q1y=y1+ny*o;
+  return{P1:{x:x1,y:y1},P2:{x:x2,y:y2},Q1:{x:q1x,y:q1y},Q2:{x:x2+nx*o,y:y2+ny*o},
+    M:{x:q1x+dx*t,y:q1y+dy*t},t:t,n:{x:nx,y:ny},o:o,ang:Math.atan2(dy,dx)};
 }
 var SNAPDEG=2;
 function snapPt(ox,oy,ix,iy){
@@ -520,7 +526,7 @@ function hit(p,c){
     function S(x,y){return{x:x*p.s+p.tx,y:y*p.s+p.ty}}
     if(a.k==='n')pts=[['p1',S(a.x1,a.y1)],['p2',S(a.x2,a.y2)]];
     else if(a.k==='w')pts=[['p1',S(a.x1,a.y1)],['p2',S(a.x2,a.y2)],['p3',S(a.x3,a.y3)]];
-    else{var g=geom(a,p);pts=[['p1',g.P1],['p2',g.P2],['off',g.M]]}
+    else{var g=geom(a,p);pts=[['p1',g.P1],['p2',g.P2],['lab',g.M]]}
     pts.forEach(function(h){
       var d=Math.pow(h[1].x-c.x,2)+Math.pow(h[1].y-c.y,2);if(d<bd){bd=d;best={a:a,part:h[0]}}
     });
@@ -534,7 +540,13 @@ function moveTo(p,c){
   }else if(k==='p2'){
     if(a.k==='n'){a.x2=ix;a.y2=iy}else{q=snapPt(a.x1,a.y1,ix,iy);a.x2=q.x;a.y2=q.y;sn=q.s}
   }else if(k==='p3'){q=snapPt(a.x1,a.y1,ix,iy);a.x3=q.x;a.y3=q.y;sn=q.s}
-  else{var dx=a.x2-a.x1,dy=a.y2-a.y1,l=Math.hypot(dx,dy)||1;a.off=(ix-(a.x1+a.x2)/2)*(-dy/l)+(iy-(a.y1+a.y2)/2)*(dx/l);}
+  else{
+    var dx=a.x2-a.x1,dy=a.y2-a.y1,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,nx=-uy,ny=ux,t0=a.lp===undefined?0.5:a.lp,o0=a.off||0;
+    if(!p.mv.g){p.mv.g={x:ix-(a.x1+ux*l*t0+nx*o0),y:iy-(a.y1+uy*l*t0+ny*o0)}}
+    var qx=ix-p.mv.g.x,qy=iy-p.mv.g.y;
+    a.lp=Math.max(-1.5,Math.min(2.5,((qx-a.x1)*ux+(qy-a.y1)*uy)/l));
+    a.off=(qx-a.x1)*nx+(qy-a.y1)*ny;
+  }
   setSnap(p,sn,ix,iy);
 }
 
@@ -633,19 +645,23 @@ function arrow(c,a,n,p,txt){
     c.lineWidth=lw+s[1];c.beginPath();c.moveTo(g.Q1.x,g.Q1.y);c.lineTo(g.Q2.x,g.Q2.y);c.stroke();
     if(i===1){head(c,g.Q1.x,g.Q1.y,g.ang+Math.PI,hs);head(c,g.Q2.x,g.Q2.y,g.ang,hs);}
   });
+  if(g.t<0||g.t>1){
+    var qe=g.t<0?g.Q1:g.Q2;
+    [['#fff',3*u],['#e0115f',0]].forEach(function(s2){c.strokeStyle=s2[0];c.lineWidth=lw*0.6+s2[1];c.lineCap='round';c.beginPath();c.moveTo(qe.x,qe.y);c.lineTo(g.M.x,g.M.y);c.stroke()});
+  }
   [g.P1,g.P2].forEach(function(pt){
     c.beginPath();c.arc(pt.x,pt.y,4.5*u,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2*u;c.strokeStyle='#e0115f';c.stroke();
   });
-  var r=13*u;
+  var r=13*u*LS;
   c.beginPath();c.arc(g.M.x,g.M.y,r,0,7);c.fillStyle='#e0115f';c.fill();
   c.lineWidth=2*u;c.strokeStyle='#fff';c.stroke();
   if(a===SEL&&!EXP){c.lineWidth=4*u;c.strokeStyle='#ffd400';c.beginPath();c.arc(g.M.x,g.M.y,r+5*u,0,7);c.stroke();[g.P1,g.P2].forEach(function(pt){c.beginPath();c.arc(pt.x,pt.y,8.5*u,0,7);c.stroke()});}
-  c.fillStyle='#fff';c.font='bold '+(15*u)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle='#fff';c.font='bold '+(15*u*LS)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
   c.fillText(L(n-1),g.M.x,g.M.y+0.5*u);
   if(txt&&a.v){
-    var t=a.v+' mm';c.font='bold '+(16*u)+'px sans-serif';c.textAlign='left';
+    var t=a.v+' mm';c.font='bold '+(16*u*LS)+'px sans-serif';c.textAlign='left';
     var tx=g.M.x+r+5*u,w=c.measureText(t).width;
-    c.fillStyle='rgba(255,255,255,.92)';c.fillRect(tx-4*u,g.M.y-12*u,w+8*u,24*u);
+    c.fillStyle='rgba(255,255,255,.92)';c.fillRect(tx-4*u,g.M.y-12*u*LS,w+8*u,24*u*LS);
     c.fillStyle='#14181f';c.fillText(t,tx,g.M.y+1*u);
   }
 }
@@ -655,7 +671,7 @@ function wrapT(c,t,mw){
   if(cur)ls.push(cur);return ls.slice(0,3);
 }
 function noteArrow(c,a,n,p,txt){
-  var x1=a.x1*p.s+p.tx,y1=a.y1*p.s+p.ty,x2=a.x2*p.s+p.tx,y2=a.y2*p.s+p.ty,ang=Math.atan2(y2-y1,x2-x1),lw=Math.max(2,2.2*u),col='#f08c00',r=13*u;
+  var x1=a.x1*p.s+p.tx,y1=a.y1*p.s+p.ty,x2=a.x2*p.s+p.tx,y2=a.y2*p.s+p.ty,ang=Math.atan2(y2-y1,x2-x1),lw=Math.max(2,2.2*u),col='#f08c00',r=13*u*LS;
   [['#fff',3*u],[col,0]].forEach(function(s,i){
     c.strokeStyle=s[0];c.fillStyle=s[0];c.lineCap='round';c.lineWidth=lw+s[1];
     c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
@@ -663,10 +679,10 @@ function noteArrow(c,a,n,p,txt){
   });
   c.beginPath();c.arc(x1,y1,r,0,7);c.fillStyle=col;c.fill();c.lineWidth=2*u;c.strokeStyle='#fff';c.stroke();
   if(a===SEL&&!EXP){c.lineWidth=4*u;c.strokeStyle='#ffd400';c.beginPath();c.arc(x1,y1,r+5*u,0,7);c.stroke();c.beginPath();c.arc(x2,y2,8.5*u,0,7);c.stroke()}
-  c.fillStyle='#fff';c.font='bold '+(15*u)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(n),x1,y1+0.5*u);
+  c.fillStyle='#fff';c.font='bold '+(15*u*LS)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(n),x1,y1+0.5*u);
   if(txt&&a.v){
-    c.font='bold '+(16*u)+'px sans-serif';c.textAlign='left';
-    var ls=wrapT(c,a.v,260*u),tx=x1+r+5*u,lh=20*u,h=ls.length*lh+4*u,w=0;
+    c.font='bold '+(16*u*LS)+'px sans-serif';c.textAlign='left';
+    var ls=wrapT(c,a.v,260*u*LS),tx=x1+r+5*u,lh=20*u*LS,h=ls.length*lh+4*u,w=0;
     ls.forEach(function(l){w=Math.max(w,c.measureText(l).width)});
     c.fillStyle='rgba(255,255,255,.93)';c.fillRect(tx-4*u,y1-h/2,w+8*u,h);
     c.strokeStyle=col;c.lineWidth=1.5*u;c.strokeRect(tx-4*u,y1-h/2,w+8*u,h);
@@ -684,9 +700,9 @@ function angArrow(c,a,n,p,txt){
     r=Math.min(60*u,0.5*Math.min(Math.hypot(e1.x-v.x,e1.y-v.y),Math.hypot(e2.x-v.x,e2.y-v.y)));
     [['#fff',3*u],[col,0]].forEach(function(s){c.strokeStyle=s[0];c.lineWidth=lw+s[1];c.beginPath();c.arc(v.x,v.y,r,a1,a1+dl,dl<0);c.stroke()});
     var am=a1+dl/2,t=(txt?'W'+n+'  ':'')+(a.v?a.v:angDeg(a).toFixed(1))+'\u00b0';
-    c.font='bold '+(16*u)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.font='bold '+(16*u*LS)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
     var tx=v.x+(r+40*u)*Math.cos(am),ty=v.y+(r+40*u)*Math.sin(am),w=c.measureText(t).width;
-    c.fillStyle='rgba(255,255,255,.93)';c.fillRect(tx-w/2-6*u,ty-12*u,w+12*u,24*u);c.strokeStyle=col;c.lineWidth=1.5*u;c.strokeRect(tx-w/2-6*u,ty-12*u,w+12*u,24*u);
+    c.fillStyle='rgba(255,255,255,.93)';c.fillRect(tx-w/2-6*u,ty-12*u*LS,w+12*u,24*u*LS);c.strokeStyle=col;c.lineWidth=1.5*u;c.strokeRect(tx-w/2-6*u,ty-12*u*LS,w+12*u,24*u*LS);
     c.fillStyle='#14181f';c.fillText(t,tx,ty+1*u);
   }else if(!txt&&!EXP){
     var h='Zweiten Schenkel ziehen';c.font='bold '+(15*u)+'px sans-serif';c.textAlign='left';c.textBaseline='middle';
