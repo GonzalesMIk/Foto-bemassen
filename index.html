@@ -91,12 +91,17 @@ td input{width:100%}
 .pn.fs .gdel{display:none}
 .pn.fs .fstyle{position:absolute;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);margin:0;z-index:2;background:rgba(0,0,0,.5);padding:5px 8px;border-radius:8px;justify-content:center;color:#fff}
 .pn.fs .fstyle.hide{display:none}
+#td{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:12vh 12px 0}
+#td.hide{display:none}
+#td .nb{background:var(--card);color:var(--ink);border-radius:10px;padding:12px;width:100%;max-width:420px;display:grid;gap:8px}
+#td select,#td input{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#td input.hide{display:none}
 </style>
 </head>
 <body>
 <main>
 <h1>Maß-Foto</h1>
-<p class="ver"><span id="ver">Version 16 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
+<p class="ver"><span id="ver">Version 17 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
 
 <div class="card">
   <h2 class="ct">Projekt</h2>
@@ -165,6 +170,14 @@ td input{width:100%}
     <div class="row" style="justify-content:flex-end"><button id="nl" type="button">Später</button><button id="nk" type="button" class="pri">OK</button></div>
   </div>
 </div>
+<div id="td" class="hide" role="dialog" aria-label="Toleranz eingeben">
+  <div class="nb"><label for="tdk" id="tdt" style="font-weight:600">Toleranz</label>
+    <select id="tdk"><option value="pm">± symmetrisch (z. B. ±0,1)</option><option value="ul">Oben und unten (z. B. +0,1 / −0,05)</option><option value="tx">Text oder Passung (z. B. H7)</option></select>
+    <input id="tda" autocomplete="off" maxlength="20" inputmode="decimal">
+    <input id="tdb" class="hide" autocomplete="off" maxlength="20" inputmode="decimal">
+    <div class="row" style="justify-content:space-between"><button id="tdr" type="button">Entfernen</button><span class="row"><button id="tdc" type="button">Abbrechen</button><button id="tdo" type="button" class="pri">OK</button></span></div>
+  </div>
+</div>
 <div id="crop" class="hide" role="dialog" aria-label="Foto zuschneiden">
   <div class="cbar"><span>Rahmen an Ecken und Kanten ziehen. Zwei Finger zoomen.</span><button id="cx" type="button">Abbrechen</button><button id="ca" type="button">Ganzes Foto</button><button id="cok" type="button" class="pri">Übernehmen</button></div>
   <div class="cw"><canvas id="cc"></canvas></div>
@@ -196,7 +209,7 @@ function tx(mode,fn){
 function snap(){
   return{v:1,id:PID,name:$('pname').value,updated:Date.now(),side:side,
     views:P.map(function(p){var v=(FS===p&&p.sv)?p.sv:p;return{name:p.name,data:p.data,s:v.s,tx:v.tx,ty:v.ty,ls:p.ls||1}}),
-    arrows:A.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off,lp:a.lp,v:a.v}}),
+    arrows:A.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off,lp:a.lp,tol:a.tol,v:a.v}}),
     notes:N.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,v:a.v}}),
     angles:V.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,v:a.v}}),
     lines:F.map(function(a){return{p:P.indexOf(a.p),pts:a.pts,col:a.col,w:a.w}})};
@@ -225,7 +238,7 @@ function loadSnap(o){
   })})).then(function(ims){
     (o.views||[]).forEach(function(v){if(v.ls===undefined&&o.ls)v.ls=o.ls});
     ims.forEach(function(im,i){if(im)addPanel(im,o.views[i].data,o.views[i].name,o.views[i],true)});
-    (o.arrows||[]).forEach(function(a){var p=P[a.p];if(p)A.push({p:p,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off||0,lp:a.lp,v:a.v||''})});
+    (o.arrows||[]).forEach(function(a){var p=P[a.p];if(p)A.push({p:p,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off||0,lp:a.lp,tol:a.tol,v:a.v||''})});
     (o.notes||[]).forEach(function(a){var p=P[a.p];if(p)N.push({p:p,k:'n',x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:0,v:a.v||''})});
     (o.angles||[]).forEach(function(a){var p=P[a.p];if(p)V.push({p:p,k:'w',x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:0,v:a.v||''})});
     (o.lines||[]).forEach(function(a){var p=P[a.p];if(p)F.push({p:p,k:'f',pts:a.pts,col:a.col||'#e5192b',w:a.w||3})});
@@ -394,25 +407,25 @@ function grp(l,x,c){return '<div class="g'+(c?' '+c:'')+'" role="group" aria-lab
 var TB=grp('Ansicht',mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')+mkb('fit',svg('fit'),'Einpassen')+mkb('rot',svg('rot'),'Foto drehen')+mkb('mode',svg('move'),'Verschieben')+mkb('fs',svg('fs'),'Vollbild'))
 +grp('Zeichnen',mkb('tm',svg('dim'),'Maßpfeil').replace('class="ic"','class="ic on"')+mkb('tn',svg('note'),'Bemerkung')+mkb('tw',svg('angle'),'Winkel')+mkb('tf',svg('free'),'Freihandlinie'))
 +grp('Schrift',mkb('lsm','A−','Schrift kleiner')+mkb('lsv','100 %','Schrift auf 100 % zurücksetzen')+mkb('lsp','A+','Schrift größer'))
-+grp('Bearbeiten',mkb('undo',svg('undo'),'Zurück')+mkb('adel',svg('adel'),'Markierte Zeichnung löschen'))
++grp('Bearbeiten',mkb('undo',svg('undo'),'Zurück')+mkb('tol','±','Toleranz zum markierten Maß')+mkb('adel',svg('adel'),'Markierte Zeichnung löschen'))
 +mkb('fsx',svg('done'),'Fertig')
 +grp('Foto',mkb('del',svg('trash'),'Ansicht entfernen'),'gdel');
 var FSTYLE='<div class="fstyle hide"><span class="vw">Linie</span>'+[['#e5192b','Rot'],['#ffd400','Gelb'],['#22a24a','Grün'],['#1f6feb','Blau'],['#111111','Schwarz'],['#ffffff','Weiß']].map(function(k){return '<button type="button" class="sw" data-c="'+k[0]+'" style="background:'+k[0]+'" title="'+k[1]+'" aria-label="'+k[1]+'"></button>'}).join('')+'<span class="sep"></span>'+[[1.5,'Dünn',2],[3,'Mittel',3],[5,'Dick',5],[8,'Sehr dick',8]].map(function(k){return '<button type="button" class="wd" data-w="'+k[0]+'" title="'+k[1]+'" aria-label="'+k[1]+'"><i style="height:'+k[2]+'px"></i></button>'}).join('')+'</div>';
-$('symhelp').innerHTML=[[svg('free'),'Freihandlinie: Symbol antippen, dann mit einem Finger frei auf dem Foto zeichnen. Unten erscheinen Farben und Dicken für die nächsten Linien. Eine fertige Linie antippen markiert sie (gelber Rand). Dann ändern Farbe und Dicke diese Linie. Löschen geht mit dem roten Symbol.'],['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug. Den Buchstaben kannst du anfassen und entlang der Linie schieben, auch über die Enden hinaus. Ziehst du ihn zur Seite, wandert die ganze Maßlinie mit. Ist die Maßlinie sehr kurz oder liegt der Buchstabe außerhalb der Enden, stehen die Pfeile außen und zeigen nach innen, wie in technischen Zeichnungen üblich.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
+$('symhelp').innerHTML=[['<b>±</b>','Toleranz: erst ein Maß markieren (Buchstaben antippen), dann ± antippen. Du wählst ± symmetrisch, oben und unten oder einen Text wie H7. Die Toleranz steht hinter dem Maß, oben und unten gestapelt wie in Zeichnungen. In der Tabelle gibt es dafür bei jedem Maß ebenfalls ein ±.'],[svg('free'),'Freihandlinie: Symbol antippen, dann mit einem Finger frei auf dem Foto zeichnen. Unten erscheinen Farben und Dicken für die nächsten Linien. Eine fertige Linie antippen markiert sie (gelber Rand). Dann ändern Farbe und Dicke diese Linie. Löschen geht mit dem roten Symbol.'],['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug. Den Buchstaben kannst du anfassen und entlang der Linie schieben, auch über die Enden hinaus. Ziehst du ihn zur Seite, wandert die ganze Maßlinie mit. Ist die Maßlinie sehr kurz oder liegt der Buchstabe außerhalb der Enden, stehen die Pfeile außen und zeigen nach innen, wie in technischen Zeichnungen üblich.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
 /* Markierung und Verlauf (Zurück) */
 function setSel(a){var o=SEL;SEL=a;if(o&&(!a||o.p!==a.p))draw(o.p)}
-function hsnap(){var f=function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:a.off||0,lp:a.lp}};return{A:A.map(f),N:N.map(f),V:V.map(f),F:F.map(function(a){return{a:a,col:a.col,w:a.w}})}}
+function hsnap(){var f=function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:a.off||0,lp:a.lp,tol:a.tol}};return{A:A.map(f),N:N.map(f),V:V.map(f),F:F.map(function(a){return{a:a,col:a.col,w:a.w}})}}
 var ND=null;
 function askNote(n){ND=n;$('ni').value=n.v||'';$('nd').classList.remove('hide');setTimeout(function(){$('ni').focus()},50)}
 function endNote(ok){if(!ND)return;if(ok){ND.v=$('ni').value.trim();rows();P.forEach(draw);sched()}ND=null;$('nd').classList.add('hide')}
 $('nk').addEventListener('click',function(){endNote(true)});
 $('nl').addEventListener('click',function(){endNote(false)});
 $('ni').addEventListener('keydown',function(e){if(e.key==='Enter')endNote(true);if(e.key==='Escape')endNote(false)});
-function sig(h){var f=function(e){return[e.x1,e.y1,e.x2,e.y2,e.x3,e.y3,e.off,e.lp]};return JSON.stringify([h.A.map(f),h.N.map(f),h.V.map(f),h.F.map(function(e){return[e.col,e.w]})])}
+function sig(h){var f=function(e){return[e.x1,e.y1,e.x2,e.y2,e.x3,e.y3,e.off,e.lp,e.tol?JSON.stringify(e.tol):0]};return JSON.stringify([h.A.map(f),h.N.map(f),h.V.map(f),h.F.map(function(e){return[e.col,e.w]})])}
 function pushH(h){HIST.push(h||hsnap());if(HIST.length>60)HIST.shift()}
 function doUndo(){
   var h=HIST.pop();if(!h)return;
-  function rs(e){e.a.x1=e.x1;e.a.y1=e.y1;e.a.x2=e.x2;e.a.y2=e.y2;if(e.x3!==undefined){e.a.x3=e.x3;e.a.y3=e.y3}e.a.off=e.off;e.a.lp=e.lp}
+  function rs(e){e.a.x1=e.x1;e.a.y1=e.y1;e.a.x2=e.x2;e.a.y2=e.y2;if(e.x3!==undefined){e.a.x3=e.x3;e.a.y3=e.y3}e.a.off=e.off;e.a.lp=e.lp;e.a.tol=e.tol}
   h.A.forEach(rs);h.N.forEach(rs);h.V.forEach(rs);
   if(h.F){h.F.forEach(function(e){e.a.col=e.col;e.a.w=e.w});F=h.F.map(function(e){return e.a})}
   A=h.A.map(function(e){return e.a});N=h.N.map(function(e){return e.a});V=h.V.map(function(e){return e.a});
@@ -433,6 +446,7 @@ function addPanel(img,data,name,vw,quiet){
     if(a==='in')zoomAt(p,{x:p.cw/2,y:p.ch/2},1.4);
     if(a==='out')zoomAt(p,{x:p.cw/2,y:p.ch/2},1/1.4);
     if(a==='fit')fit(p);
+    if(a==='tol'){openTol();return}
     if(a==='rot')rotP(p);
     if(a==='lsm'||a==='lsp'||a==='lsv'){setPLS(p,a==='lsv'?1:(p.ls||1)*(a==='lsp'?1.15:1/1.15))}
     if(a==='tm'||a==='tn'||a==='tw'||a==='tf'){p.tool={tm:'m',tn:'n',tw:'w',tf:'f'}[a];p.pw=null;p.snap='';p.sk='';['tm','tn','tw','tf'].forEach(function(k){var b=p.el.querySelector('[data-a='+k+']');if(b)b.classList.toggle('on',k===a)});if(p.mode==='pan'){p.mode='draw';var mb=p.el.querySelector('[data-a=mode]');mb.innerHTML=svg('move');mb.classList.remove('on')}}
@@ -664,10 +678,17 @@ function arrow(c,a,n,p,txt){
   c.fillStyle='#fff';c.font='bold '+(15*u*LS)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
   c.fillText(L(n-1),g.M.x,g.M.y+0.5*u);
   if(txt&&a.v){
-    var t=a.v+' mm';c.font='bold '+(16*u*LS)+'px sans-serif';c.textAlign='left';
-    var tx=g.M.x+r+5*u,w=c.measureText(t).width;
-    c.fillStyle='rgba(255,255,255,.92)';c.fillRect(tx-4*u,g.M.y-12*u*LS,w+8*u,24*u*LS);
-    c.fillStyle='#14181f';c.fillText(t,tx,g.M.y+1*u);
+    var t=a.v+' mm',fs=16*u*LS;c.font='bold '+fs+'px sans-serif';c.textAlign='left';
+    var tx=g.M.x+r+5*u,w=c.measureText(t).width,tl=tolLines(a.tol),tw=0,gp=5*u*LS;
+    if(tl){c.font='bold '+(fs*0.66)+'px sans-serif';tl.forEach(function(x){tw=Math.max(tw,c.measureText(x).width)})}
+    var bw=w+8*u+(tl?tw+gp:0),bh=(tl&&tl.length>1)?Math.max(24*u*LS,fs*1.5):24*u*LS;
+    c.fillStyle='rgba(255,255,255,.92)';c.fillRect(tx-4*u,g.M.y-bh/2,bw,bh);
+    c.fillStyle='#14181f';c.font='bold '+fs+'px sans-serif';c.fillText(t,tx,g.M.y+1*u);
+    if(tl){
+      c.font='bold '+(fs*0.66)+'px sans-serif';
+      if(tl.length===1)c.fillText(tl[0],tx+w+gp,g.M.y+1*u);
+      else{c.fillText(tl[0],tx+w+gp,g.M.y-fs*0.32);c.fillText(tl[1],tx+w+gp,g.M.y+fs*0.42+1*u)}
+    }
   }
 }
 function wrapT(c,t,mw){
@@ -751,7 +772,7 @@ function render(p,c,ox,oy,label){
   }
   c.restore();
 }
-function draw(p){render(p,p.ctx,0,0,false);var b=p.el&&p.el.querySelector('[data-a=adel]');if(b)b.disabled=!(SEL&&SEL.p===p);if(p.el)syncStyle(p)}
+function draw(p){render(p,p.ctx,0,0,false);var b=p.el&&p.el.querySelector('[data-a=adel]');if(b)b.disabled=!(SEL&&SEL.p===p);if(p.el){var tbn=p.el.querySelector('[data-a=tol]');if(tbn)tbn.disabled=!(SEL&&SEL.p===p&&A.indexOf(SEL)>=0);syncStyle(p)}}
 
 /* ---------- Freihandlinien ---------- */
 function lineDraw(c,a,p){
@@ -804,16 +825,60 @@ function syncStyle(p){
   for(var i=0;i<bs.length;i++){var b=bs[i],on=b.dataset.c?b.dataset.c===col:(+b.dataset.w===w);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')}
 }
 
+/* ---------- Toleranz ---------- */
+function tolLines(t){
+  if(!t)return null;
+  function nz(x){return String(x==null?'':x).trim().replace(',','.').replace(/-/g,'\u2212')}
+  function sg(x,d){x=nz(x);if(!x)return '';return /^[+\u2212]/.test(x)?x:(/^0(\.0+)?$/.test(x)?x:d+x)}
+  if(t.k==='pm'){var v=nz(t.a).replace(/^[+\u2212\u00b1]/,'');return v?['\u00b1'+v]:null}
+  if(t.k==='ul'){var r=[sg(t.a,'+'),sg(t.b,'\u2212')].filter(Boolean);return r.length?r:null}
+  if(t.k==='tx'){var x=String(t.a||'').trim();return x?[x]:null}
+  return null;
+}
+function tolText(t){var l=tolLines(t);return l?l.join(' / '):''}
+var TD=null;
+function tolUI(){
+  var k=$('tdk').value;
+  $('tda').placeholder=k==='pm'?'± Wert, z. B. 0,1':(k==='ul'?'Oberes Abmaß, z. B. 0,1':'z. B. H7 oder h6');
+  $('tdb').placeholder='Unteres Abmaß, z. B. 0,05';
+  $('tdb').classList.toggle('hide',k!=='ul');
+  $('tda').inputMode=k==='tx'?'text':'decimal';
+}
+function openTol(a){
+  a=a||SEL;if(!a||A.indexOf(a)<0)return;
+  TD=a;var t=a.tol||{k:'pm',a:'',b:''};
+  $('tdk').value=t.k;$('tda').value=t.a||'';$('tdb').value=t.b||'';tolUI();
+  $('tdt').textContent='Toleranz zu Maß '+L(A.indexOf(a))+(a.v?' ('+a.v+' mm)':'');
+  $('td').classList.remove('hide');setTimeout(function(){$('tda').focus()},50);
+}
+function endTol(mode){
+  if(!TD)return;
+  if(mode==='ok'||mode==='del'){
+    pushH();
+    var t={k:$('tdk').value,a:$('tda').value.trim(),b:$('tdb').value.trim()};
+    TD.tol=(mode==='ok'&&tolLines(t))?t:undefined;
+    rows();P.forEach(draw);sched();
+  }
+  TD=null;$('td').classList.add('hide');
+}
+$('tdk').addEventListener('change',tolUI);
+$('tdo').addEventListener('click',function(){endTol('ok')});
+$('tdc').addEventListener('click',function(){endTol('cancel')});
+$('tdr').addEventListener('click',function(){endTol('del')});
+$('td').addEventListener('keydown',function(e){if(e.key==='Enter')endTol('ok');if(e.key==='Escape')endTol('cancel')});
+
 /* ---------- Tabelle ---------- */
 function rows(){
   var tb=document.querySelector('#tbl tbody');tb.innerHTML='';
   A.forEach(function(a,i){
     var tr=document.createElement('tr');
-    tr.innerHTML='<td style="width:2.8rem"><span class="num">'+L(i)+'</span></td><td><input inputmode="decimal" aria-label="Maß '+L(i)+' in mm" placeholder="mm"><div class="vw"></div></td><td style="width:3rem">mm</td><td style="width:3rem"><button type="button" aria-label="Pfeil '+L(i)+' löschen">×</button></td>';
+    tr.innerHTML='<td style="width:2.8rem"><span class="num">'+L(i)+'</span></td><td><input inputmode="decimal" aria-label="Maß '+L(i)+' in mm" placeholder="mm"><div class="vw"></div></td><td style="width:3rem">mm</td><td style="width:3rem"><button type="button" aria-label="Pfeil '+L(i)+' löschen">×</button></td><td style="width:3rem"><button type="button" aria-label="Toleranz zu Maß '+L(i)+'">±</button></td>';
     tr.querySelector('.vw').textContent=a.p.name;
     var inp=tr.querySelector('input');inp.value=a.v||'';
     inp.addEventListener('input',function(){a.v=inp.value.replace(',','.');draw(a.p);sched()});
     tr.querySelector('button').addEventListener('click',function(){pushH();if(SEL===A[i])SEL=null;A.splice(i,1);P.forEach(draw);rows();sched()});
+    var tt=tolText(a.tol);if(tt)tr.querySelector('.vw').textContent=a.p.name+' · Toleranz '+tt;
+    tr.querySelectorAll('button')[1].addEventListener('click',function(){openTol(a)});
     tb.appendChild(tr);
   });
   var nb=$('ntbl').querySelector('tbody');nb.innerHTML='';
@@ -933,7 +998,7 @@ function comp(){
   P.forEach(function(p,i){render(p,x,(i%cols)*(CW+g),Math.floor(i/cols)*(CH+g),true)});
   return c;
 }
-var WIN={'ä':'\\344','ö':'\\366','ü':'\\374','Ä':'\\304','Ö':'\\326','Ü':'\\334','ß':'\\337','°':'\\260','±':'\\261','Ø':'\\330','ø':'\\370','µ':'\\265'};
+var WIN={'ä':'\\344','ö':'\\366','ü':'\\374','Ä':'\\304','Ö':'\\326','Ü':'\\334','ß':'\\337','°':'\\260','±':'\\261','Ø':'\\330','ø':'\\370','µ':'\\265','\u2212':'\\055'};
 function esc(s){return String(s).replace(/[\\()]/g,'\\$&').replace(/[^\x20-\x7e]/g,function(ch){return WIN[ch]||'?'})}
 function b64(d){var s=atob(d.split(',')[1]),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 function pdf(jpg,iw,ih,title,items){
@@ -946,7 +1011,7 @@ function pdf(jpg,iw,ih,title,items){
   t+='BT /F1 11 Tf 50 742 Td ('+esc('Nr.')+') Tj ET\nBT /F1 11 Tf 100 742 Td ('+esc('Ansicht')+') Tj ET\nBT /F1 11 Tf 330 742 Td ('+esc('Maß [mm]')+') Tj ET\n';
   items.slice(0,40).forEach(function(it,i){
     var y=722-i*17;
-    t+='BT /F1 11 Tf 50 '+y+' Td ('+esc(it.n)+') Tj ET\nBT /F1 11 Tf 100 '+y+' Td ('+esc(it.view)+') Tj ET\nBT /F1 11 Tf 330 '+y+' Td ('+esc(it.v||'-')+') Tj ET\n';
+    t+='BT /F1 11 Tf 50 '+y+' Td ('+esc(it.n)+') Tj ET\nBT /F1 11 Tf 100 '+y+' Td ('+esc(it.view)+') Tj ET\nBT /F1 11 Tf 330 '+y+' Td ('+esc((it.v||'-')+(it.tol?'   '+it.tol:''))+') Tj ET\n';
   });
   var tb=enc.encode(t);
   obj(1,'<</Type/Catalog/Pages 2 0 R>>');
@@ -969,7 +1034,7 @@ function offerSave(){
   var r=document.createElement('div');r.className='row sv';r.style.marginTop='8px';
   var b1=document.createElement('button');b1.className='pri';b1.textContent='Als PDF speichern';
   b1.onclick=function(){
-    var items=A.map(function(a,i){return{n:L(i),view:a.p.name,v:a.v}});
+    var items=A.map(function(a,i){return{n:L(i),view:a.p.name,v:a.v,tol:tolText(a.tol)}});
     var blob=pdf(b64(lastC.toDataURL('image/jpeg',0.9)),lastC.width,lastC.height,$('pname').value||'Bauteil',items);
     DL.save({filename:safe()+'.pdf',data:blob}).then(function(){msg('PDF gespeichert.')}).catch(fail);
   };
