@@ -645,7 +645,7 @@ function parse(t){
 }
 function applyText(t){
   var ok=[],bad=[],nums='\\d+|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn',
-    re=new RegExp('bemerkung\\s*('+nums+')[\\s:,]+(.+?)(?=bemerkung\\s*(?:'+nums+')|[.,;!?](?!\\d)|$)','gi');
+    re=new RegExp('bemerkung\\s*('+nums+')[\\s:,.;-]+(.+?)(?=bemerkung\\s*(?:'+nums+')|[.,;!?](?!\\d)|$)','gi');
   var rest=t.replace(re,function(m,n,txt){
     var k=/^\d/.test(n)?parseInt(n,10):W[n.toLowerCase()],v=txt.trim();
     if(N[k-1]){N[k-1].v=v;ok.push('Bemerkung '+k+' = „'+v+'“')}else bad.push('Bemerkung '+k+' gibt es nicht');
