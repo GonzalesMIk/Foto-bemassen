@@ -74,12 +74,29 @@ td input{width:100%}
 #plist .it span{flex:1;min-width:0}
 #plist small{display:block;color:var(--mute)}
 .hide{display:none}
+.tools{align-items:flex-start;gap:8px}
+.g{display:inline-flex;flex-wrap:nowrap;gap:4px;align-items:center;position:relative;border:1px solid var(--line);border-radius:10px;padding:16px 5px 5px;background:var(--bg)}
+.g .gl{position:absolute;top:2px;left:9px;font-size:.62rem;line-height:1;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.g.gdel{margin-left:auto}
+.tools button[data-a=adel]:not(:disabled){background:#d11a2a;border-color:#d11a2a;color:#fff}
+.fstyle{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.fstyle.hide{display:none}
+.fstyle .sw{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.fstyle .wd{width:42px;height:30px;padding:0;display:inline-grid;place-items:center}
+.fstyle .wd i{display:block;width:26px;background:currentColor;border-radius:4px}
+.fstyle .sep{width:1px;height:22px;background:var(--line)}
+.fstyle button.on{outline:3px solid var(--acc);outline-offset:1px}
+.pn.fs .g{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.4);padding:13px 3px 3px}
+.pn.fs .g .gl{color:#e5e7eb;font-size:.55rem;left:6px;top:1px}
+.pn.fs .gdel{display:none}
+.pn.fs .fstyle{position:absolute;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);margin:0;z-index:2;background:rgba(0,0,0,.5);padding:5px 8px;border-radius:8px;justify-content:center;color:#fff}
+.pn.fs .fstyle.hide{display:none}
 </style>
 </head>
 <body>
 <main>
 <h1>Maß-Foto</h1>
-<p class="ver"><span id="ver">Version 11 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
+<p class="ver"><span id="ver">Version 12 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
 
 <div class="card">
   <h2 class="ct">Projekt</h2>
@@ -104,7 +121,7 @@ td input{width:100%}
     <label class="btn">Foto aufnehmen<input id="cam" type="file" accept="image/*" capture="environment"></label>
     <button id="lay" type="button">Nebeneinander</button>
   </div>
-  <p class="hint">Ein Finger zieht einen Maßpfeil. Tippe einen Pfeil an, um ihn zu markieren (gelber Rand). Fasse die Enden oder den Buchstaben an, um ihn zu verschieben. Zwei Finger zoomen das Bild. Beim Hinzufügen kannst du das Foto zuschneiden. Die Symbole werden unten bei den Maßen erklärt.</p>
+  <p class="hint">Ein Finger zieht einen Maßpfeil. Tippe einen Pfeil an, um ihn zu markieren (gelber Rand). Fasse die Enden oder den Buchstaben an, um ihn zu verschieben. Zwei Finger zoomen das Bild. Beim Hinzufügen kannst du das Foto zuschneiden. Mit der Freihandlinie zeichnest du frei und wählst Farbe und Dicke. Die Symbole werden unten bei den Maßen erklärt.</p>
   <div id="panels"></div>
 </div>
 
@@ -156,7 +173,7 @@ td input{width:100%}
 <script>
 (function(){
 var CW=1200,CH=900,u=CW/700;
-var HIST=[],SEL=null,P=[],A=[],N=[],V=[],side=innerWidth>=600,PID=null,DL=null,DK=null,on=false,lastC=null,st=null;
+var HIST=[],SEL=null,P=[],A=[],N=[],V=[],F=[],FC='#e5192b',FW=3,side=innerWidth>=600,PID=null,DL=null,DK=null,on=false,lastC=null,st=null;
 function $(id){return document.getElementById(id)}
 
 /* ---------- Speicher (IndexedDB) ---------- */
@@ -181,7 +198,8 @@ function snap(){
     views:P.map(function(p){var v=(FS===p&&p.sv)?p.sv:p;return{name:p.name,data:p.data,s:v.s,tx:v.tx,ty:v.ty}}),
     arrows:A.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off,v:a.v}}),
     notes:N.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,v:a.v}}),
-    angles:V.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,v:a.v}})};
+    angles:V.map(function(a){return{p:P.indexOf(a.p),x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,v:a.v}}),
+    lines:F.map(function(a){return{p:P.indexOf(a.p),pts:a.pts,col:a.col,w:a.w}})};
 }
 function sched(){if(!P.length)return;clearTimeout(st);st=setTimeout(save,1200)}
 function save(){
@@ -201,7 +219,7 @@ $('rl').addEventListener('click',function(){
 });
 
 function loadSnap(o){
-  HIST=[];SEL=null;P=[];A=[];N=[];V=[];$('panels').innerHTML='';PID=o.id||null;$('pname').value=o.name||'';side=o.side!==false;
+  HIST=[];SEL=null;P=[];A=[];N=[];V=[];F=[];$('panels').innerHTML='';PID=o.id||null;$('pname').value=o.name||'';side=o.side!==false;
   Promise.all((o.views||[]).map(function(v){return new Promise(function(res){
     var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=v.data;
   })})).then(function(ims){
@@ -209,6 +227,7 @@ function loadSnap(o){
     (o.arrows||[]).forEach(function(a){var p=P[a.p];if(p)A.push({p:p,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:a.off||0,v:a.v||''})});
     (o.notes||[]).forEach(function(a){var p=P[a.p];if(p)N.push({p:p,k:'n',x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,off:0,v:a.v||''})});
     (o.angles||[]).forEach(function(a){var p=P[a.p];if(p)V.push({p:p,k:'w',x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:0,v:a.v||''})});
+    (o.lines||[]).forEach(function(a){var p=P[a.p];if(p)F.push({p:p,k:'f',pts:a.pts,col:a.col||'#e5192b',w:a.w||3})});
     layout();rows();P.forEach(draw);$('out').classList.add('hide');
   });
 }
@@ -233,7 +252,7 @@ $('plb').addEventListener('click',function(){
   }).catch(function(){l.textContent='Der Browser-Speicher ist hier nicht verfügbar. Nutze „Als Datei sichern“ und „Datei laden“.'});
 });
 $('new').addEventListener('click',function(){
-  save();HIST=[];SEL=null;P=[];A=[];N=[];V=[];PID=null;$('panels').innerHTML='';$('pname').value='';$('saved').textContent='';
+  save();HIST=[];SEL=null;P=[];A=[];N=[];V=[];F=[];PID=null;$('panels').innerHTML='';$('pname').value='';$('saved').textContent='';
   $('out').classList.add('hide');layout();rows();
 });
 $('exp').addEventListener('click',function(){
@@ -369,25 +388,33 @@ done:'<path d="M5 12l5 5 9-10"/>',
 trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'};
 function svg(k){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SV[k]+'</svg>'}
 function mkb(a,inner,t){return '<button type="button" class="'+(inner.charAt(0)==='<'?'ic':'')+'" data-a="'+a+'" title="'+t+'" aria-label="'+t+'">'+inner+'</button>'}
-var TB=mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')+mkb('fit',svg('fit'),'Einpassen')+mkb('rot',svg('rot'),'Foto drehen')+mkb('tm',svg('dim'),'Maßpfeil').replace('class="ic"','class="ic on"')+mkb('tn',svg('note'),'Bemerkung')+mkb('tw',svg('angle'),'Winkel')+mkb('mode',svg('move'),'Verschieben')+mkb('fs',svg('fs'),'Vollbild')+mkb('undo',svg('undo'),'Zurück')+mkb('adel',svg('adel'),'Markierten Pfeil löschen')+mkb('fsx',svg('done'),'Fertig')+mkb('del',svg('trash'),'Ansicht entfernen');
-$('symhelp').innerHTML=[['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
+SV.free='<path d="M3 18c2-7 4-9 6-5s4 5 6-1 3-6 6-8"/>';
+function grp(l,x,c){return '<div class="g'+(c?' '+c:'')+'" role="group" aria-label="'+l+'"><span class="gl">'+l+'</span>'+x+'</div>'}
+var TB=grp('Ansicht',mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')+mkb('fit',svg('fit'),'Einpassen')+mkb('rot',svg('rot'),'Foto drehen')+mkb('mode',svg('move'),'Verschieben')+mkb('fs',svg('fs'),'Vollbild'))
++grp('Zeichnen',mkb('tm',svg('dim'),'Maßpfeil').replace('class="ic"','class="ic on"')+mkb('tn',svg('note'),'Bemerkung')+mkb('tw',svg('angle'),'Winkel')+mkb('tf',svg('free'),'Freihandlinie'))
++grp('Bearbeiten',mkb('undo',svg('undo'),'Zurück')+mkb('adel',svg('adel'),'Markierte Zeichnung löschen'))
++mkb('fsx',svg('done'),'Fertig')
++grp('Foto',mkb('del',svg('trash'),'Ansicht entfernen'),'gdel');
+var FSTYLE='<div class="fstyle hide"><span class="vw">Linie</span>'+[['#e5192b','Rot'],['#ffd400','Gelb'],['#22a24a','Grün'],['#1f6feb','Blau'],['#111111','Schwarz'],['#ffffff','Weiß']].map(function(k){return '<button type="button" class="sw" data-c="'+k[0]+'" style="background:'+k[0]+'" title="'+k[1]+'" aria-label="'+k[1]+'"></button>'}).join('')+'<span class="sep"></span>'+[[1.5,'Dünn',2],[3,'Mittel',3],[5,'Dick',5],[8,'Sehr dick',8]].map(function(k){return '<button type="button" class="wd" data-w="'+k[0]+'" title="'+k[1]+'" aria-label="'+k[1]+'"><i style="height:'+k[2]+'px"></i></button>'}).join('')+'</div>';
+$('symhelp').innerHTML=[[svg('free'),'Freihandlinie: Symbol antippen, dann mit einem Finger frei auf dem Foto zeichnen. Unten erscheinen Farben und Dicken für die nächsten Linien. Eine fertige Linie antippen markiert sie (gelber Rand). Dann ändern Farbe und Dicke diese Linie. Löschen geht mit dem roten Symbol.'],['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
 /* Markierung und Verlauf (Zurück) */
 function setSel(a){var o=SEL;SEL=a;if(o&&(!a||o.p!==a.p))draw(o.p)}
-function hsnap(){var f=function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:a.off||0}};return{A:A.map(f),N:N.map(f),V:V.map(f)}}
+function hsnap(){var f=function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:a.off||0}};return{A:A.map(f),N:N.map(f),V:V.map(f),F:F.map(function(a){return{a:a,col:a.col,w:a.w}})}}
 var ND=null;
 function askNote(n){ND=n;$('ni').value=n.v||'';$('nd').classList.remove('hide');setTimeout(function(){$('ni').focus()},50)}
 function endNote(ok){if(!ND)return;if(ok){ND.v=$('ni').value.trim();rows();P.forEach(draw);sched()}ND=null;$('nd').classList.add('hide')}
 $('nk').addEventListener('click',function(){endNote(true)});
 $('nl').addEventListener('click',function(){endNote(false)});
 $('ni').addEventListener('keydown',function(e){if(e.key==='Enter')endNote(true);if(e.key==='Escape')endNote(false)});
-function sig(h){var f=function(e){return[e.x1,e.y1,e.x2,e.y2,e.x3,e.y3,e.off]};return JSON.stringify([h.A.map(f),h.N.map(f),h.V.map(f)])}
+function sig(h){var f=function(e){return[e.x1,e.y1,e.x2,e.y2,e.x3,e.y3,e.off]};return JSON.stringify([h.A.map(f),h.N.map(f),h.V.map(f),h.F.map(function(e){return[e.col,e.w]})])}
 function pushH(h){HIST.push(h||hsnap());if(HIST.length>60)HIST.shift()}
 function doUndo(){
   var h=HIST.pop();if(!h)return;
   function rs(e){e.a.x1=e.x1;e.a.y1=e.y1;e.a.x2=e.x2;e.a.y2=e.y2;if(e.x3!==undefined){e.a.x3=e.x3;e.a.y3=e.y3}e.a.off=e.off}
   h.A.forEach(rs);h.N.forEach(rs);h.V.forEach(rs);
+  if(h.F){h.F.forEach(function(e){e.a.col=e.col;e.a.w=e.w});F=h.F.map(function(e){return e.a})}
   A=h.A.map(function(e){return e.a});N=h.N.map(function(e){return e.a});V=h.V.map(function(e){return e.a});
-  if(SEL&&A.indexOf(SEL)<0&&N.indexOf(SEL)<0&&V.indexOf(SEL)<0)SEL=null;
+  if(SEL&&A.indexOf(SEL)<0&&N.indexOf(SEL)<0&&V.indexOf(SEL)<0&&F.indexOf(SEL)<0)SEL=null;
   rows();P.forEach(draw);sched();
 }
 function addPanel(img,data,name,vw,quiet){
@@ -395,7 +422,7 @@ function addPanel(img,data,name,vw,quiet){
   var names=['Seitenansicht','Draufsicht','Nebenansicht'];
   p.name=name||names[P.length]||('Ansicht '+(P.length+1));
   var d=document.createElement('div');d.className='pn';
-  d.innerHTML='<input class="nm" aria-label="Name der Ansicht"><div class="tools">'+TB+'</div><canvas width="'+CW+'" height="'+CH+'"></canvas>';
+  d.innerHTML='<input class="nm" aria-label="Name der Ansicht"><div class="tools">'+TB+'</div>'+FSTYLE+'<canvas width="'+CW+'" height="'+CH+'"></canvas>';
   p.el=d;p.cv=d.querySelector('canvas');p.ctx=p.cv.getContext('2d');
   var nm=d.querySelector('.nm');nm.value=p.name;
   nm.addEventListener('input',function(){p.name=nm.value;rows();draw(p);sched()});
@@ -405,14 +432,21 @@ function addPanel(img,data,name,vw,quiet){
     if(a==='out')zoomAt(p,{x:p.cw/2,y:p.ch/2},1/1.4);
     if(a==='fit')fit(p);
     if(a==='rot')rotP(p);
-    if(a==='tm'||a==='tn'||a==='tw'){p.tool={tm:'m',tn:'n',tw:'w'}[a];p.pw=null;p.snap='';['tm','tn','tw'].forEach(function(k){var b=p.el.querySelector('[data-a='+k+']');if(b)b.classList.toggle('on',k===a)});if(p.mode==='pan'){p.mode='draw';var mb=p.el.querySelector('[data-a=mode]');mb.innerHTML=svg('move');mb.classList.remove('on')}}
+    if(a==='tm'||a==='tn'||a==='tw'||a==='tf'){p.tool={tm:'m',tn:'n',tw:'w',tf:'f'}[a];p.pw=null;p.snap='';p.sk='';['tm','tn','tw','tf'].forEach(function(k){var b=p.el.querySelector('[data-a='+k+']');if(b)b.classList.toggle('on',k===a)});if(p.mode==='pan'){p.mode='draw';var mb=p.el.querySelector('[data-a=mode]');mb.innerHTML=svg('move');mb.classList.remove('on')}}
     if(a==='fs'){setFs(p,true);return}
     if(a==='fsx'){setFs(p,false);return}
     if(a==='undo'){doUndo();return}
     if(a==='mode'){p.mode=p.mode==='draw'?'pan':'draw';bt.innerHTML=svg(p.mode==='pan'?'pen':'move');bt.title=bt.ariaLabel=p.mode==='pan'?'Zeichnen':'Verschieben';bt.classList.toggle('on',p.mode==='pan');}
-    if(a==='adel'){if(SEL&&SEL.p===p){pushH();var ia=A.indexOf(SEL);if(ia>=0)A.splice(ia,1);else if(N.indexOf(SEL)>=0)N.splice(N.indexOf(SEL),1);else V.splice(V.indexOf(SEL),1);SEL=null;rows();sched();}}
-    if(a==='del'){if(!confirm('Diese Ansicht samt allen Pfeilen entfernen? Das lässt sich nicht rückgängig machen.'))return;HIST=[];if(SEL&&SEL.p===p)SEL=null;A=A.filter(function(x){return x.p!==p});N=N.filter(function(x){return x.p!==p});V=V.filter(function(x){return x.p!==p});p.pw=null;P.splice(P.indexOf(p),1);d.remove();layout();rows();sched();}
+    if(a==='adel'){if(SEL&&SEL.p===p){pushH();var ia=A.indexOf(SEL),ifl=F.indexOf(SEL);if(ifl>=0)F.splice(ifl,1);else if(ia>=0)A.splice(ia,1);else if(N.indexOf(SEL)>=0)N.splice(N.indexOf(SEL),1);else V.splice(V.indexOf(SEL),1);SEL=null;rows();sched();}}
+    if(a==='del'){if(!confirm('Diese Ansicht samt allen Pfeilen entfernen? Das lässt sich nicht rückgängig machen.'))return;HIST=[];if(SEL&&SEL.p===p)SEL=null;A=A.filter(function(x){return x.p!==p});N=N.filter(function(x){return x.p!==p});V=V.filter(function(x){return x.p!==p});F=F.filter(function(x){return x.p!==p});p.pw=null;P.splice(P.indexOf(p),1);d.remove();layout();rows();sched();}
     draw(p);
+  });
+  d.querySelector('.fstyle').addEventListener('click',function(ev){
+    var b=ev.target.closest('button');if(!b)return;
+    var sl=(SEL&&SEL.k==='f'&&SEL.p===p)?SEL:null;
+    if(b.dataset.c){if(sl){pushH();sl.col=b.dataset.c}else FC=b.dataset.c}
+    if(b.dataset.w){if(sl){pushH();sl.w=+b.dataset.w}else FW=+b.dataset.w}
+    p.sk='';draw(p);if(sl)sched();
   });
   bind(p);fit(p);
   if(vw&&vw.s){p.s=vw.s;p.tx=vw.tx;p.ty=vw.ty}
@@ -425,6 +459,7 @@ function rotP(p){
   var x=c.getContext('2d');x.translate(h,0);x.rotate(Math.PI/2);x.drawImage(p.img,0,0);
   p.img=c;p.data=c.toDataURL('image/jpeg',0.92);p.w=h;p.h=w;
   A.concat(N,V).forEach(function(a){if(a.p!==p)return;var t=a.x1;a.x1=h-a.y1;a.y1=t;t=a.x2;a.x2=h-a.y2;a.y2=t;if(a.x3!==undefined){t=a.x3;a.x3=h-a.y3;a.y3=t}});
+  F.forEach(function(a){if(a.p!==p)return;a.pts=a.pts.map(function(q){return[h-q[1],q[0]]})});
   HIST=[];fit(p);
   if(FS===p){var s0=Math.min(CW/p.w,CH/p.h);p.sv={s:s0,tx:(CW-p.w*s0)/2,ty:(CH-p.h*s0)/2,min:s0*0.5,max:s0*14}}
   rows();sched();
@@ -520,7 +555,8 @@ function bind(p){
     if(n>=2){p.drag=null;p.mv=null;p.pan=null;var t=two(p);p.pinch={d0:t.d,c0:t.c,s0:p.s,tx0:p.tx,ty0:p.ty};}
     else if(p.mode==='draw'){
       var ix=(c.x-p.tx)/p.s,iy=(c.y-p.ty)/p.s;
-      if(p.pw){p.pre=hsnap();p.pw.x3=ix;p.pw.y3=iy;p.pw.st=2;p.drag=p.pw;}
+      if(p.tool==='f'){setSel(null);p.pre=hsnap();p.drag={p:p,k:'f',pts:[[ix,iy]],col:FC,w:FW};}
+      else if(p.pw){p.pre=hsnap();p.pw.x3=ix;p.pw.y3=iy;p.pw.st=2;p.drag=p.pw;}
       else{
         var h=hit(p,c);
         if(h){p.mv=h;p.pre=hsnap();setSel(h.a);}
@@ -540,9 +576,12 @@ function bind(p){
     }else if(p.mv){moveTo(p,c);}
     else if(p.drag){
       var d=p.drag,ix=(c.x-p.tx)/p.s,iy=(c.y-p.ty)/p.s,q={x:ix,y:iy,s:''};
+      if(d.k==='f'){var lp=d.pts[d.pts.length-1];if(Math.hypot(ix-lp[0],iy-lp[1])*p.s>1.5)d.pts.push([ix,iy]);}
+      else{
       if(d.k!=='n')q=snapPt(d.x1,d.y1,ix,iy);
       setSnap(p,q.s,ix,iy);
       if(d.k==='w'&&d.st===2){d.x3=q.x;d.y3=q.y}else{d.x2=q.x;d.y2=q.y}
+      }
     }
     else if(p.pan){p.tx=p.pan.tx+c.x-p.pan.cx;p.ty=p.pan.ty+c.y-p.pan.cy;}
     draw(p);
@@ -552,7 +591,8 @@ function bind(p){
     delete p.ptr[ev.pointerId];var made=null;
     if(p.drag){
       var d=p.drag,l;
-      if(d.k==='w'&&d.st===2){
+      if(d.k==='f'){finishLine(p,d,ev)}
+      else if(d.k==='w'&&d.st===2){
         l=Math.hypot(d.x3-d.x1,d.y3-d.y1)*p.s;
         if(l>30&&ev.type==='pointerup'){pushH(p.pre);V.push(d);setSel(d);p.pw=null;d.st=0}else{d.x3=undefined;d.y3=undefined}
       }else{
@@ -560,7 +600,7 @@ function bind(p){
         if(l>30&&ev.type==='pointerup'){
           if(d.k==='w'){p.pw=d;d.st=2;setSel(null)}
           else{d.off=d.k==='n'?0:70/p.s;pushH(p.pre);(d.k==='n'?N:A).push(d);setSel(d);made=d}
-        }else if(ev.type==='pointerup')setSel(null);
+        }else if(ev.type==='pointerup')setSel(lineAt(p,d.x1,d.y1));
       }
       p.drag=null;rows();
     }
@@ -672,11 +712,13 @@ function render(p,c,ox,oy,label){
   c.save();c.translate(ox,oy);c.beginPath();c.rect(0,0,W,H);c.clip();
   c.fillStyle='#d5d9e0';c.fillRect(0,0,W,H);
   c.drawImage(p.img,p.tx,p.ty,p.w*p.s,p.h*p.s);
+  F.forEach(function(a){if(a.p===p)lineDraw(c,a,p)});
+  if(p.drag&&p.drag.k==='f')lineDraw(c,p.drag,p);
   A.forEach(function(a,i){if(a.p===p)arrow(c,a,i+1,p,true)});
   N.forEach(function(a,i){if(a.p===p)noteArrow(c,a,i+1,p,true)});
   V.forEach(function(a,i){if(a.p===p)angArrow(c,a,i+1,p,true)});
   if(p.pw&&p.pw.p===p&&p.drag!==p.pw&&!EXP)angArrow(c,p.pw,V.length+1,p,false);
-  if(p.drag){if(p.drag.k==='n')noteArrow(c,p.drag,N.length+1,p,false);else if(p.drag.k==='w')angArrow(c,p.drag,V.length+1,p,false);else arrow(c,p.drag,A.length+1,p,false)}
+  if(p.drag&&p.drag.k!=='f'){if(p.drag.k==='n')noteArrow(c,p.drag,N.length+1,p,false);else if(p.drag.k==='w')angArrow(c,p.drag,V.length+1,p,false);else arrow(c,p.drag,A.length+1,p,false)}
   if(p.snap&&!EXP)hintSnap(c,p);
   if(label&&p.name){
     c.font='bold '+(18*u)+'px sans-serif';c.textAlign='left';c.textBaseline='middle';
@@ -686,7 +728,58 @@ function render(p,c,ox,oy,label){
   }
   c.restore();
 }
-function draw(p){render(p,p.ctx,0,0,false);var b=p.el&&p.el.querySelector('[data-a=adel]');if(b)b.disabled=!(SEL&&SEL.p===p)}
+function draw(p){render(p,p.ctx,0,0,false);var b=p.el&&p.el.querySelector('[data-a=adel]');if(b)b.disabled=!(SEL&&SEL.p===p);if(p.el)syncStyle(p)}
+
+/* ---------- Freihandlinien ---------- */
+function lineDraw(c,a,p){
+  var q=a.pts;if(!q.length)return;
+  function S(i){return[q[i][0]*p.s+p.tx,q[i][1]*p.s+p.ty]}
+  function path(){
+    c.beginPath();var s0=S(0);c.moveTo(s0[0],s0[1]);
+    if(q.length===1){c.lineTo(s0[0]+0.1,s0[1]);return}
+    for(var i=1;i<q.length-1;i++){var s1=S(i),s2=S(i+1);c.quadraticCurveTo(s1[0],s1[1],(s1[0]+s2[0])/2,(s1[1]+s2[1])/2)}
+    var e=S(q.length-1);c.lineTo(e[0],e[1]);
+  }
+  c.lineCap='round';c.lineJoin='round';
+  if(a===SEL&&!EXP){path();c.strokeStyle='#ffd400';c.lineWidth=a.w*u+7*u;c.stroke();path();c.strokeStyle='#14181f';c.lineWidth=a.w*u+2*u;c.stroke();}
+  path();c.strokeStyle=a.col;c.lineWidth=a.w*u;c.stroke();
+}
+function smoothPts(q){
+  var r=q;
+  for(var k=0;k<2;k++){
+    if(r.length<3)break;
+    var o=[r[0]];
+    for(var i=1;i<r.length-1;i++)o.push([(r[i-1][0]+r[i][0]+r[i+1][0])/3,(r[i-1][1]+r[i][1]+r[i+1][1])/3]);
+    o.push(r[r.length-1]);r=o;
+  }
+  return r;
+}
+function plen(q,s){var l=0;for(var i=1;i<q.length;i++)l+=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);return l*s}
+function lineAt(p,ix,iy){
+  for(var j=F.length-1;j>=0;j--){
+    var a=F[j];if(a.p!==p)continue;
+    var q=a.pts,lim=Math.max(18,a.w*u/2+12)/p.s;
+    for(var i=0;i<q.length;i++){
+      var n=q[Math.min(i+1,q.length-1)],x1=q[i][0],y1=q[i][1],dx=n[0]-x1,dy=n[1]-y1,l2=dx*dx+dy*dy;
+      var t=l2?Math.max(0,Math.min(1,((ix-x1)*dx+(iy-y1)*dy)/l2)):0;
+      if(Math.hypot(ix-(x1+t*dx),iy-(y1+t*dy))<lim)return a;
+    }
+  }
+  return null;
+}
+function finishLine(p,d,ev){
+  if(ev.type!=='pointerup')return;
+  if(plen(d.pts,p.s)<14){setSel(lineAt(p,d.pts[0][0],d.pts[0][1]));return}
+  d.pts=smoothPts(d.pts);pushH(p.pre);F.push(d);
+}
+function syncStyle(p){
+  var sl=(SEL&&SEL.k==='f'&&SEL.p===p)?SEL:null,show=p.tool==='f'||!!sl,col=sl?sl.col:FC,w=sl?sl.w:FW,key=show+'|'+col+'|'+w;
+  if(p.sk===key)return;p.sk=key;
+  var el=p.el.querySelector('.fstyle');if(!el)return;
+  el.classList.toggle('hide',!show);
+  var bs=el.querySelectorAll('button');
+  for(var i=0;i<bs.length;i++){var b=bs[i],on=b.dataset.c?b.dataset.c===col:(+b.dataset.w===w);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')}
+}
 
 /* ---------- Tabelle ---------- */
 function rows(){
