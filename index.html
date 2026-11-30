@@ -34,11 +34,11 @@ textarea{width:100%}
 #panels{display:grid;gap:10px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));margin-bottom:12px}
 .pn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
 .pn input.nm{width:100%;font:inherit;font-weight:600;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:6px}
-.pn canvas{width:100%;height:auto;display:block;border-radius:6px;touch-action:none;background:var(--line)}
+.pn canvas{width:100%;height:auto;display:block;border-radius:6px;touch-action:pan-y pinch-zoom;background:var(--line);cursor:zoom-in}
 .pn.fs{position:fixed;inset:0;z-index:50;margin:0;padding:0;border:0;border-radius:0;background:#000}
 .pn.fs .nm,.pn.fs [data-a=del],.pn.fs [data-a=fs]{display:none}
 .pn:not(.fs) [data-a=fsx]{display:none}
-.pn.fs canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.pn.fs canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:0;touch-action:none;cursor:default}
 .pn.fs .tools{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);right:6px;left:6px;justify-content:flex-end;margin:0;gap:4px;flex-wrap:wrap;z-index:2;background:rgba(0,0,0,.4);padding:3px;border-radius:8px}
 .pn.fs .tools button{padding:3px 8px;font-size:.78rem;line-height:1.3}
 html.fsl,html.fsl body{overflow:hidden;overscroll-behavior:none}
@@ -96,12 +96,17 @@ td input{width:100%}
 #td .nb{background:var(--card);color:var(--ink);border-radius:10px;padding:12px;width:100%;max-width:420px;display:grid;gap:8px}
 #td select,#td input{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #td input.hide{display:none}
+.tools button[data-a=fsx]{background:#1e9e43;border-color:#1e9e43;color:#fff;font-weight:700}
+.pn:not(.fs) [data-a=fs]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.tools [data-a=fs] span{margin-left:5px;font-weight:600;font-size:.85rem}
+.fshint{margin-top:6px;font-size:.85rem;color:var(--mute);text-align:center}
+.pn.fs .fshint{display:none}
 </style>
 </head>
 <body>
 <main>
 <h1>Maß-Foto</h1>
-<p class="ver"><span id="ver">Version 17 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
+<p class="ver"><span id="ver">Version 18 · 29.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
 
 <div class="card">
   <h2 class="ct">Projekt</h2>
@@ -126,7 +131,7 @@ td input{width:100%}
     <label class="btn">Foto aufnehmen<input id="cam" type="file" accept="image/*" capture="environment"></label>
     <button id="lay" type="button">Nebeneinander</button>
   </div>
-  <p class="hint">Ein Finger zieht einen Maßpfeil. Tippe einen Pfeil an, um ihn zu markieren (gelber Rand). Fasse die Enden oder den Buchstaben an, um ihn zu verschieben. Zwei Finger zoomen das Bild. Beim Hinzufügen kannst du das Foto zuschneiden. In jeder Ansicht stellst du mit A− und A+ die Größe aller Buchstaben und Texte ein, wenn sich viele Maße verdecken. Jede Ansicht hat ihre eigene Einstellung. Mit der Freihandlinie zeichnest du frei und wählst Farbe und Dicke. Die Symbole werden unten bei den Maßen erklärt.</p>
+  <p class="hint"><b>Zum Bemaßen zuerst auf Vollbild gehen</b> (Knopf „Vollbild“ oder auf das Foto tippen). Dort: Ein Finger zieht einen Maßpfeil. Tippe einen Pfeil an, um ihn zu markieren (gelber Rand). Fasse die Enden oder den Buchstaben an, um ihn zu verschieben. Zwei Finger zoomen das Bild. Beim Hinzufügen kannst du das Foto zuschneiden. In jeder Ansicht stellst du mit A− und A+ die Größe aller Buchstaben und Texte ein, wenn sich viele Maße verdecken. Jede Ansicht hat ihre eigene Einstellung. Mit der Freihandlinie zeichnest du frei und wählst Farbe und Dicke. Die Symbole werden unten bei den Maßen erklärt.</p>
   <div id="panels"></div>
 </div>
 
@@ -165,7 +170,7 @@ td input{width:100%}
 <div class="card hide" id="out"></div>
 </main>
 <div id="nd" class="hide" role="dialog" aria-label="Bemerkung eingeben">
-  <div class="nb"><label for="ni" style="font-weight:600">Bemerkung</label>
+  <div class="nb"><label for="ni" id="ndl" style="font-weight:600">Bemerkung</label>
     <input id="ni" class="t" maxlength="80" placeholder="z. B. Kante scharf" autocomplete="off">
     <div class="row" style="justify-content:flex-end"><button id="nl" type="button">Später</button><button id="nk" type="button" class="pri">OK</button></div>
   </div>
@@ -404,20 +409,28 @@ function svg(k){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="no
 function mkb(a,inner,t){return '<button type="button" class="'+(inner.charAt(0)==='<'?'ic':'')+'" data-a="'+a+'" title="'+t+'" aria-label="'+t+'">'+inner+'</button>'}
 SV.free='<path d="M3 18c2-7 4-9 6-5s4 5 6-1 3-6 6-8"/>';
 function grp(l,x,c){return '<div class="g'+(c?' '+c:'')+'" role="group" aria-label="'+l+'"><span class="gl">'+l+'</span>'+x+'</div>'}
-var TB=grp('Ansicht',mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')+mkb('fit',svg('fit'),'Einpassen')+mkb('rot',svg('rot'),'Foto drehen')+mkb('mode',svg('move'),'Verschieben')+mkb('fs',svg('fs'),'Vollbild'))
+var TB=grp('Ansicht',mkb('in','+','Vergrößern')+mkb('out','−','Verkleinern')+mkb('fit',svg('fit'),'Einpassen')+mkb('rot',svg('rot'),'Foto drehen')+mkb('mode',svg('move'),'Verschieben')+mkb('fs',svg('fs')+'<span>Vollbild</span>','Vollbild'))
 +grp('Zeichnen',mkb('tm',svg('dim'),'Maßpfeil').replace('class="ic"','class="ic on"')+mkb('tn',svg('note'),'Bemerkung')+mkb('tw',svg('angle'),'Winkel')+mkb('tf',svg('free'),'Freihandlinie'))
 +grp('Schrift',mkb('lsm','A−','Schrift kleiner')+mkb('lsv','100 %','Schrift auf 100 % zurücksetzen')+mkb('lsp','A+','Schrift größer'))
 +grp('Bearbeiten',mkb('undo',svg('undo'),'Zurück')+mkb('tol','±','Toleranz zum markierten Maß')+mkb('adel',svg('adel'),'Markierte Zeichnung löschen'))
 +mkb('fsx',svg('done'),'Fertig')
 +grp('Foto',mkb('del',svg('trash'),'Ansicht entfernen'),'gdel');
 var FSTYLE='<div class="fstyle hide"><span class="vw">Linie</span>'+[['#e5192b','Rot'],['#ffd400','Gelb'],['#22a24a','Grün'],['#1f6feb','Blau'],['#111111','Schwarz'],['#ffffff','Weiß']].map(function(k){return '<button type="button" class="sw" data-c="'+k[0]+'" style="background:'+k[0]+'" title="'+k[1]+'" aria-label="'+k[1]+'"></button>'}).join('')+'<span class="sep"></span>'+[[1.5,'Dünn',2],[3,'Mittel',3],[5,'Dick',5],[8,'Sehr dick',8]].map(function(k){return '<button type="button" class="wd" data-w="'+k[0]+'" title="'+k[1]+'" aria-label="'+k[1]+'"><i style="height:'+k[2]+'px"></i></button>'}).join('')+'</div>';
-$('symhelp').innerHTML=[['<b>±</b>','Toleranz: erst ein Maß markieren (Buchstaben antippen), dann ± antippen. Du wählst ± symmetrisch, oben und unten oder einen Text wie H7. Die Toleranz steht hinter dem Maß, oben und unten gestapelt wie in Zeichnungen. In der Tabelle gibt es dafür bei jedem Maß ebenfalls ein ±.'],[svg('free'),'Freihandlinie: Symbol antippen, dann mit einem Finger frei auf dem Foto zeichnen. Unten erscheinen Farben und Dicken für die nächsten Linien. Eine fertige Linie antippen markiert sie (gelber Rand). Dann ändern Farbe und Dicke diese Linie. Löschen geht mit dem roten Symbol.'],['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug. Den Buchstaben kannst du anfassen und entlang der Linie schieben, auch über die Enden hinaus. Ziehst du ihn zur Seite, wandert die ganze Maßlinie mit. Ist die Maßlinie sehr kurz oder liegt der Buchstabe außerhalb der Enden, stehen die Pfeile außen und zeigen nach innen, wie in technischen Zeichnungen üblich.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
+$('symhelp').innerHTML=[['<b>2×</b>','Doppeltippen auf den Buchstaben oder einen Punkt eines Maßes, Winkels oder einer Bemerkung öffnet die Eingabe zum Eintragen oder Ändern.'],['<b>±</b>','Toleranz: erst ein Maß markieren (Buchstaben antippen), dann ± antippen. Du wählst ± symmetrisch, oben und unten oder einen Text wie H7. Die Toleranz steht hinter dem Maß, oben und unten gestapelt wie in Zeichnungen. In der Tabelle gibt es dafür bei jedem Maß ebenfalls ein ±.'],[svg('free'),'Freihandlinie: Symbol antippen, dann mit einem Finger frei auf dem Foto zeichnen. Unten erscheinen Farben und Dicken für die nächsten Linien. Eine fertige Linie antippen markiert sie (gelber Rand). Dann ändern Farbe und Dicke diese Linie. Löschen geht mit dem roten Symbol.'],['<b>+</b> / <b>−</b>','Foto vergrößern oder verkleinern.'],[svg('fit'),'Einpassen: zeigt das ganze Foto.'],[svg('dim'),'Maßpfeil (Standard): eine Linie über das Maß ziehen. Beim Ziehen rastet sie waagrecht oder senkrecht ein, ein grünes Schild zeigt es an. Das leuchtende Symbol ist das aktive Werkzeug. Den Buchstaben kannst du anfassen und entlang der Linie schieben, auch über die Enden hinaus. Ziehst du ihn zur Seite, wandert die ganze Maßlinie mit. Ist die Maßlinie sehr kurz oder liegt der Buchstabe außerhalb der Enden, stehen die Pfeile außen und zeigen nach innen, wie in technischen Zeichnungen üblich.'],[svg('note'),'Bemerkung: Symbol antippen, dann von der Textstelle zur gemeinten Stelle ziehen und den Text eingeben. Maße haben Buchstaben, Bemerkungen Zahlen.'],[svg('angle'),'Winkel: Symbol antippen, erst den ersten Schenkel vom Scheitelpunkt aus ziehen, dann den zweiten. Der Winkel wird berechnet und kann in der Tabelle oder per Sprache geändert werden.'],[svg('rot'),'Foto drehen: jeder Tipp dreht das Foto um 90°. Gesetzte Pfeile drehen mit. Danach beginnt „Zurück“ neu.'],[svg('move'),'Verschieben: ein Finger schiebt das Foto. Danach wird daraus der Stift, der zurück zum Zeichnen schaltet.'],[svg('fs'),'Vollbild: Foto über den ganzen Bildschirm. Zum Zoomen zwei Finger benutzen.'],[svg('undo'),'Zurück: macht die letzte Änderung rückgängig (Pfeil setzen, verschieben oder löschen).'],[svg('adel'),'Markierten Pfeil löschen: tippe zuerst den Pfeil an (gelber Rand), dann dieses Symbol.'],[svg('done'),'Fertig: verlässt das Vollbild.'],[svg('trash'),'Ansicht entfernen: löscht das Foto samt Pfeilen. Vorher kommt eine Rückfrage.']].map(function(e){return '<li style="margin:6px 0"><span class="sy">'+e[0]+'</span>'+e[1]+'</li>'}).join('');
 /* Markierung und Verlauf (Zurück) */
 function setSel(a){var o=SEL;SEL=a;if(o&&(!a||o.p!==a.p))draw(o.p)}
 function hsnap(){var f=function(a){return{a:a,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,x3:a.x3,y3:a.y3,off:a.off||0,lp:a.lp,tol:a.tol}};return{A:A.map(f),N:N.map(f),V:V.map(f),F:F.map(function(a){return{a:a,col:a.col,w:a.w}})}}
 var ND=null;
-function askNote(n){ND=n;$('ni').value=n.v||'';$('nd').classList.remove('hide');setTimeout(function(){$('ni').focus()},50)}
-function endNote(ok){if(!ND)return;if(ok){ND.v=$('ni').value.trim();rows();P.forEach(draw);sched()}ND=null;$('nd').classList.add('hide')}
+function askNote(n){ND=n;$('ndl').textContent='Bemerkung';$('ni').inputMode='text';$('ni').placeholder='z. B. Kante scharf';$('ni').value=n.v||'';$('nd').classList.remove('hide');setTimeout(function(){$('ni').focus()},50)}
+function askVal(a){
+  if(!a)return;
+  if(N.indexOf(a)>=0){askNote(a);return}
+  var isA=A.indexOf(a)>=0;
+  ND=a;$('ndl').textContent=isA?('Maß '+L(A.indexOf(a))+' in mm'):'Winkel in Grad';
+  $('ni').inputMode='decimal';$('ni').placeholder=isA?'z. B. 34,5':'z. B. 45';$('ni').value=a.v||'';
+  $('nd').classList.remove('hide');setTimeout(function(){$('ni').focus();$('ni').select()},50);
+}
+function endNote(ok){if(!ND)return;if(ok){var nv=$('ni').value.trim();if(N.indexOf(ND)<0)nv=nv.replace(',','.');ND.v=nv;rows();P.forEach(draw);sched()}ND=null;$('nd').classList.add('hide')}
 $('nk').addEventListener('click',function(){endNote(true)});
 $('nl').addEventListener('click',function(){endNote(false)});
 $('ni').addEventListener('keydown',function(e){if(e.key==='Enter')endNote(true);if(e.key==='Escape')endNote(false)});
@@ -437,7 +450,7 @@ function addPanel(img,data,name,vw,quiet){
   var names=['Seitenansicht','Draufsicht','Nebenansicht'];
   p.name=name||names[P.length]||('Ansicht '+(P.length+1));
   var d=document.createElement('div');d.className='pn';
-  d.innerHTML='<input class="nm" aria-label="Name der Ansicht"><div class="tools">'+TB+'</div>'+FSTYLE+'<canvas width="'+CW+'" height="'+CH+'"></canvas>';
+  d.innerHTML='<input class="nm" aria-label="Name der Ansicht"><div class="tools">'+TB+'</div>'+FSTYLE+'<canvas width="'+CW+'" height="'+CH+'"></canvas><div class="fshint">Zum Bemaßen: <b>Vollbild</b> antippen oder auf das Foto tippen</div>';
   p.el=d;p.cv=d.querySelector('canvas');p.ctx=p.cv.getContext('2d');
   var nm=d.querySelector('.nm');nm.value=p.name;
   nm.addEventListener('input',function(){p.name=nm.value;rows();draw(p);sched()});
@@ -579,6 +592,7 @@ function two(p){
 function bind(p){
   var cv=p.cv;
   cv.addEventListener('pointerdown',function(ev){
+    if(FS!==p){p.nft={x:ev.clientX,y:ev.clientY,t:Date.now()};return}
     cv.setPointerCapture(ev.pointerId);p.ptr[ev.pointerId]={x:ev.clientX,y:ev.clientY};
     var n=Object.keys(p.ptr).length,c=cpos(p,ev.clientX,ev.clientY);
     if(n>=2){p.drag=null;p.mv=null;p.pan=null;var t=two(p);p.pinch={d0:t.d,c0:t.c,s0:p.s,tx0:p.tx,ty0:p.ty};}
@@ -588,7 +602,7 @@ function bind(p){
       else if(p.pw){p.pre=hsnap();p.pw.x3=ix;p.pw.y3=iy;p.pw.st=2;p.drag=p.pw;}
       else{
         var h=hit(p,c);
-        if(h){p.mv=h;p.pre=hsnap();setSel(h.a);}
+        if(h){p.mv=h;p.pre=hsnap();setSel(h.a);p.tap={x:c.x,y:c.y,h:h};}
         else{p.pre=hsnap();p.drag={p:p,x1:ix,y1:iy,x2:ix,y2:iy,off:0,v:'',k:p.tool==='n'?'n':(p.tool==='w'?'w':'m'),st:1};}
       }
     }else p.pan={cx:c.x,cy:c.y,tx:p.tx,ty:p.ty};
@@ -616,8 +630,24 @@ function bind(p){
     draw(p);
   });
   function up(ev){
+    if(FS!==p){
+      var t0=p.nft;p.nft=null;
+      if(ev.type==='pointerup'&&t0&&Math.hypot(ev.clientX-t0.x,ev.clientY-t0.y)<10&&Date.now()-t0.t<600)setFs(p,true);
+      return;
+    }
     if(!p.ptr[ev.pointerId])return;
     delete p.ptr[ev.pointerId];var made=null;
+    if(p.tap){
+      if(ev.type==='pointerup'){
+        var c2=cpos(p,ev.clientX,ev.clientY),now=Date.now();
+        if(Math.hypot(c2.x-p.tap.x,c2.y-p.tap.y)<25){
+          var ta=p.tap.h.a;
+          if(p.lt&&p.lt.a===ta&&now-p.lt.t<450){p.lt=null;p.tap=null;p.mv=null;p.pre=null;draw(p);askVal(ta);return}
+          p.lt={a:ta,t:now};
+        }else p.lt=null;
+      }
+      p.tap=null;
+    }
     if(p.drag){
       var d=p.drag,l;
       if(d.k==='f'){finishLine(p,d,ev)}
@@ -638,7 +668,7 @@ function bind(p){
     if(made&&made.k==='n')askNote(made);
   }
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  cv.addEventListener('wheel',function(ev){ev.preventDefault();zoomAt(p,cpos(p,ev.clientX,ev.clientY),ev.deltaY<0?1.15:1/1.15)},{passive:false});
+  cv.addEventListener('wheel',function(ev){if(FS!==p)return;ev.preventDefault();zoomAt(p,cpos(p,ev.clientX,ev.clientY),ev.deltaY<0?1.15:1/1.15)},{passive:false});
 }
 
 /* ---------- Zeichnen ---------- */
