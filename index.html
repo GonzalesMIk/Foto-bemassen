@@ -45,9 +45,10 @@ html.fsl,html.fsl body{overflow:hidden;overscroll-behavior:none}
 .ct{font-size:1rem;margin:0 0 8px}
 .ver{margin:-4px 0 10px;font-size:.8rem;color:var(--mute)}
 .ver button{padding:2px 8px;font-size:.78rem;margin-left:6px}
-#nd{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:12vh 12px 0}
+#nd{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;overflow:auto}
 #nd.hide{display:none}
-#nd .nb{background:var(--card);color:var(--ink);border-radius:10px;padding:12px;width:100%;max-width:420px;display:grid;gap:8px}
+#nd .nb{background:var(--card);color:var(--ink);border-radius:10px;padding:12px;width:100%;max-width:420px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;box-sizing:border-box}
+#nd .nb>*{min-width:0}
 .nin{width:100%}
 #crop{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
 #crop.hide{display:none}
@@ -91,9 +92,10 @@ td input{width:100%}
 .pn.fs .gdel{display:none}
 .pn.fs .fstyle{position:absolute;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);margin:0;z-index:2;background:rgba(0,0,0,.5);padding:5px 8px;border-radius:8px;justify-content:center;color:#fff}
 .pn.fs .fstyle.hide{display:none}
-#td{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:12vh 12px 0}
+#td{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;overflow:auto}
 #td.hide{display:none}
-#td .nb{background:var(--card);color:var(--ink);border-radius:10px;padding:12px;width:100%;max-width:420px;display:grid;gap:8px}
+#td .nb{background:var(--card);color:var(--ink);border-radius:10px;padding:12px;width:100%;max-width:420px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;box-sizing:border-box}
+#td .nb>*{min-width:0}
 #td select,#td input{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #td input.hide{display:none}
 .tools button[data-a=fsx]{background:#1e9e43;border-color:#1e9e43;color:#fff;font-weight:700}
@@ -106,7 +108,7 @@ td input{width:100%}
 <body>
 <main>
 <h1>Maß-Foto</h1>
-<p class="ver"><span id="ver">Version 20 · 30.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
+<p class="ver"><span id="ver">Version 21 · 30.11.2026</span> <button id="rl" type="button">Neu laden</button></p>
 
 <div class="card">
   <h2 class="ct">Projekt</h2>
@@ -1057,7 +1059,7 @@ function dPrep(t){
   return t.toLowerCase().replace(/dreissig/g,'dreißig').replace(/millimeter|grad/g,' ').replace(/(\d)\s*mm\b/g,'$1 ').replace(/\bmm\b/g,' ')
     .replace(/(\d),(\d)/g,'$1.$2').replace(/\.(?=\s|$)/g,' ').replace(/[,;:!?]/g,' ');
 }
-function setDlgMic(l){var b=$('ndm');if(!b)return;b.classList.toggle('on',l);b.querySelector('span').textContent=l?'Zuhören … Stopp':'Sprechen'}
+function setDlgMic(l){var b=$('ndm');if(!b)return;b.classList.toggle('on',l);b.querySelector('span').textContent=l?'Stopp':'Sprechen'}
 function dlgFill(t){
   if(!ND)return;
   var inp=$('ni'),isNote=N.indexOf(ND)>=0;
